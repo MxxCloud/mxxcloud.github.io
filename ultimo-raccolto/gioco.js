@@ -79,7 +79,7 @@ const { TASSELLO } = schermo;
 // a rispondere alla domanda "sto giocando l'ultima versione?", che senza un
 // numero a schermo non ha risposta: una copia vecchia rimasta nella cache del
 // browser è identica a un aggiornamento mai pubblicato.
-const VERSIONE = "M7.18.68";
+const VERSIONE = "M7.18.69";
 
 // Il numero però sta in questo file soltanto, e da solo non bastava: in
 // M7.15.7 lo schermo diceva la versione nuova mentre mondo/mappa.js arrivava
@@ -134,6 +134,11 @@ let alFuoco = false;
 let azioneCorrente = null;
 let smontaggioCorrente = null;
 let messaggio = null;
+// Il cartellino sopra lo zaino (M7.18.69): cosa si ha in mano e a cosa
+// serve, per qualche secondo dopo averla scelta.
+let cartellino = null;
+let inManoPrima = null;
+const DURATA_CARTELLINO = 3.5;
 // Il giorno di canicola già annunciato (M7.18.42). La canicola è uno stato e
 // non un fatto della notte: senza segnarla si riannuncerebbe a ogni
 // fotogramma, coprendo per tutto il giorno ogni altro messaggio.
@@ -1686,6 +1691,19 @@ function aggiorna(passo) {
     if (messaggio.vita <= 0) messaggio = null;
   }
 
+  // A cosa serve (M7.18.69): quando in mano arriva una cosa diversa — una
+  // casella scelta, o una cosa nuova nella casella scelta — il cartellino ne
+  // dice il nome e l'uso. Si guarda la cosa e non il numero della casella:
+  // mangiare una bacca da una pila di bacche non lo riaccende.
+  const inMano = cosaInMano();
+  if (inMano !== inManoPrima) {
+    inManoPrima = inMano;
+    cartellino = inMano ? { cosa: inMano, vita: 1 } : null;
+  } else if (cartellino) {
+    cartellino.vita -= passo / DURATA_CARTELLINO;
+    if (cartellino.vita <= 0) cartellino = null;
+  }
+
   const resoconto = simulazione.resoconto();
   const arrivata = vestiLaValle();
 
@@ -2046,6 +2064,8 @@ function disegnaInterfaccia() {
   if (!cassaAperta) {
     hud.disegnaPromemoria(p, barra, cosaInMano(), casellaScelta, smontaggioCorrente);
   }
+  // Solo a mondo libero: con un pannello aperto parla il pannello.
+  if (!mondoFermo()) hud.disegnaCartellino(p, cartellino, { sopraAzione: Boolean(azioneCorrente) });
   hud.disegnaMessaggio(p, messaggio);
   if (minimappaVisibile) minimappa.disegna(p);
   if (ricetteAperte) hud.disegnaRicette(p, { scelta: ricettaScelta, alBanco, alFuoco });

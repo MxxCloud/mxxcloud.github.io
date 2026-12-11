@@ -18,6 +18,7 @@ import { visibili, bastano, disponibili } from "../regole/ricette.js";
 import * as contenitori from "../regole/contenitori.js";
 import * as decadimento from "../regole/decadimento.js";
 import { nomeDi } from "../regole/oggetti.js";
+import { usoDi } from "../regole/usi.js";
 
 const LATO_CASELLA = 18;
 const DISTANZA_CASELLE = 2;
@@ -199,6 +200,12 @@ export function disegnaCassa(p, { contenuto, scelta }) {
   const vuota = contenuto.every((c) => !c);
   const piede = vuota ? "SPAZIO SPOSTA   X SMONTA   C CHIUDI" : "SPAZIO SPOSTA   C CHIUDI";
   testo.disegna(p, piede, x + Math.round((larghezza - testo.larghezza(piede)) / 2), y + altezza - 9, GRIGIO);
+
+  // A cosa serve quello su cui sta il cursore (M7.18.69): sotto il riquadro,
+  // che è stretto quattro caselle e non ha posto per una riga intera. Qui non
+  // svanisce: la cassa si apre per guardare, e guardare vuol dire leggere.
+  const sotto = scelta < contenitori.CASELLE ? contenuto[scelta] : caselle[scelta - contenitori.CASELLE];
+  if (sotto) disegnaUso(p, sotto.cosa, y + altezza + 6);
 }
 
 // --- i bisogni ------------------------------------------------------------
@@ -502,7 +509,8 @@ export function disegnaRicette(p, { scelta, alBanco, alFuoco = false }) {
   // Largo quanto la riga dei costi più lunga, misurata: la zuppa di patate
   // ha tre ingredienti, e a 164 il secchio pieno usciva dal riquadro.
   const larghezza = 196;
-  const altezza = 16 + righe * altezzaRiga + 12;
+  // Nove pixel in più da M7.18.69, per la riga che dice a cosa serve.
+  const altezza = 16 + righe * altezzaRiga + 21;
   const x = Math.round((schermo.LARGHEZZA - larghezza) / 2);
   const y = Math.round((schermo.ALTEZZA - altezza) / 2) - 12;
 
@@ -584,8 +592,62 @@ export function disegnaRicette(p, { scelta, alBanco, alFuoco = false }) {
     }
   }
 
-  const piede = elenco[scelta]?.ripara ? "SPAZIO RIPARA IL PIU USURATO   C CHIUDI" : "FRECCE SCEGLI   SPAZIO COSTRUISCI   C CHIUDI";
+  // A cosa serve quello che si sta per costruire (M7.18.69): il nome di un
+  // essiccatoio non dice che secca la carne, e scegliere cosa costruire con
+  // la legna che si ha è proprio la domanda "a che mi serve".
+  const voce = elenco[scelta];
+  const uso = voce && !voce.ripara ? usoDi(voce.produce.cosa) : null;
+  if (uso) {
+    const riga = uso.toUpperCase();
+    testo.disegna(p, riga, x + Math.round((larghezza - testo.larghezza(riga)) / 2), y + altezza - 18, TENUE);
+  }
+
+  const piede = voce?.ripara ? "SPAZIO RIPARA IL PIU USURATO   C CHIUDI" : "FRECCE SCEGLI   SPAZIO COSTRUISCI   C CHIUDI";
   testo.disegna(p, piede, x + Math.round((larghezza - testo.larghezza(piede)) / 2), y + altezza - 9, GRIGIO);
+}
+
+// --- a cosa serve (M7.18.69) -------------------------------------------------
+
+// Il nome e l'uso di una cosa, come si scrivono: in maiuscolo, in due pezzi
+// perché il nome si legge più chiaro dell'uso. null se la cosa non ne ha.
+export function rigaDellUso(cosa) {
+  const uso = usoDi(cosa);
+  return uso ? { nome: nomeDi(cosa).toUpperCase(), uso: uso.toUpperCase() } : null;
+}
+
+const SPAZIO_USO = 6;
+
+// La larghezza della targa con nome e uso, per centrarla e per i collaudi.
+export function larghezzaDellUso(cosa) {
+  const riga = rigaDellUso(cosa);
+  return riga ? testo.larghezza(riga.nome) + SPAZIO_USO + testo.larghezza(riga.uso) : 0;
+}
+
+// Una targa centrata, alta come quella dell'azione: il nome chiaro, l'uso
+// tenue. La usano il cartellino sopra lo zaino e la cassa.
+function disegnaUso(p, cosa, y) {
+  const riga = rigaDellUso(cosa);
+  if (!riga) return;
+  const larghezza = larghezzaDellUso(cosa);
+  const x = Math.round((schermo.LARGHEZZA - larghezza) / 2);
+  riquadro(p, x - 5, y - 4, larghezza + 10, 13, FONDO, BORDO);
+  testo.disegna(p, riga.nome, x, y, CHIARO);
+  testo.disegna(p, riga.uso, x + testo.larghezza(riga.nome) + SPAZIO_USO, y, TENUE);
+}
+
+// Il cartellino: scegliendo una casella, quello che c'è dentro dice cos'è e a
+// cosa serve, per qualche secondo, sopra lo zaino — dove sta l'azione, o
+// subito sopra se un'azione c'è. Poi svanisce: dopo la prima volta lo si sa,
+// e una riga fissa sopra lo zaino coprirebbe il mondo per niente. È il modo
+// in cui un sacco di farina trovato al mulino dice che al fuoco diventa pane.
+export function disegnaCartellino(p, cartellino, { sopraAzione = false } = {}) {
+  if (!cartellino) return;
+  const y = schermo.ALTEZZA - LATO_CASELLA - MARGINE_BASSO - 14 - (sopraAzione ? 16 : 0);
+  p.save();
+  // Pieno per quasi tutto il tempo, e svanisce nell'ultimo quarto.
+  p.globalAlpha = Math.max(0, Math.min(1, cartellino.vita * 4));
+  disegnaUso(p, cartellino.cosa, y);
+  p.restore();
 }
 
 // --- promemoria dei comandi ----------------------------------------------

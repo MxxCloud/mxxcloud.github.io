@@ -30,6 +30,7 @@ import * as campana from '../regole/campana.js';
 import * as fasce from '../regole/fasce.js';
 import * as sonno from '../regole/sonno.js';
 import * as diario from '../regole/diario.js';
+import { USI, usoDi } from '../regole/usi.js';
 import { GLIFI as GLIFI_TESTO } from '../arte/sprite-testo.js';
 import * as luna from '../regole/luna.js';
 import * as testo from '../arte/testo.js';
@@ -7153,4 +7154,51 @@ test('M7.18.68: il promemoria accanto allo zaino sta su una targa che segue le r
   assert.doesNotMatch(corpo,/disegnaConOmbra/);
   // I tasti in colonna: ogni riga parte dallo stesso punto, a sinistra.
   assert.match(corpo,/testo\.disegna\(p, scritta, targa\.x \+ BORDO_PROMEMORIA, y, TENUE\)/);
+});
+
+// M7.18.69 — a cosa serve.
+test('ogni cosa del gioco dice a cosa serve, in una riga che sta nei riquadri',()=>{
+  const chiavi=Object.keys(CATALOGO);
+  for(const k of chiavi)assert.ok(USI[k],'manca l’uso di '+k);
+  for(const k of Object.keys(USI))assert.ok(CATALOGO[k],'uso di una cosa che non esiste: '+k);
+  for(const [k,uso] of Object.entries(USI)){
+    // Nel pannello delle ricette la riga ha 182 pixel; sopra lo zaino nome e
+    // uso insieme stanno nello schermo con il loro margine.
+    assert.ok(testo.larghezza(uso.toUpperCase())<=182,`${k}: ${testo.larghezza(uso.toUpperCase())}`);
+    assert.ok(testo.larghezza((CATALOGO[k].nome+'  '+uso).toUpperCase())<=370,k);
+    assert.equal(uso,uso.trim());assert.ok(!/\.$/.test(uso),k+': senza punto in fondo');
+  }
+  assert.equal(usoDi('farina'),'cuocila al fuoco: diventa pane');
+  assert.equal(usoDi(null),null);assert.equal(usoDi('niente'),null);
+});
+test('le righe di uso dicono il vero: cottura, semina, essiccatoio, giorni di durata, cassa',()=>{
+  for(const [k,v] of Object.entries(CATALOGO)){
+    const uso=USI[k];
+    if(v.cuoce)assert.match(uso,/fuoco|cuoc|cott|arrost/,k+' si cuoce');
+    if(azioni.SECCABILI?.[k])assert.match(uso,/secc/,k+' si secca');
+  }
+  for(const c of Object.values(colture.COLTURE??{}))if(c.seme)assert.match(USI[c.seme],/semin|piant/,c.seme+' si semina');
+  // I giorni scritti sono quelli del catalogo.
+  const NUMERI={due:2,quattro:4,otto:8,dieci:10,dodici:12,sedici:16};
+  let contati=0;
+  for(const [k,uso] of Object.entries(USI)){
+    const m=uso.match(/dur\w* (\w+) (giorni|settimane)/);
+    if(!m)continue;
+    contati++;
+    assert.equal(NUMERI[m[1]]*(m[2]==='settimane'?7:1),CATALOGO[k].dura,k+': '+uso);
+  }
+  assert.ok(contati>=12,'le durate scritte si controllano tutte: '+contati);
+  // La cassa rallenta il guasto di tre volte, e la riga lo dice.
+  assert.equal(contenitori.RALLENTA,3);assert.match(USI.cassa,/triplo/);
+  // La farina al fuoco fa davvero il pane.
+  assert.equal(CATALOGO.farina.cuoce,'pane');
+});
+test('il cartellino sopra lo zaino, la riga sotto la cassa e quella delle ricette',()=>{
+  const hud=readFileSync(new URL('../interfaccia/hud.js',import.meta.url),'utf8');
+  assert.match(hud,/export function disegnaCartellino\(p, cartellino, \{ sopraAzione = false \} = \{\}\)/);
+  assert.match(hud,/if \(sotto\) disegnaUso\(p, sotto\.cosa, y \+ altezza \+ 6\);/,'la cassa dice l’uso della casella scelta');
+  assert.match(hud,/const uso = voce && !voce\.ripara \? usoDi\(voce\.produce\.cosa\) : null;/,'le ricette dicono l’uso di quello che si costruisce');
+  const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
+  assert.match(gioco,/if \(inMano !== inManoPrima\) \{\s*inManoPrima = inMano;\s*cartellino = inMano \? \{ cosa: inMano, vita: 1 \} : null;/);
+  assert.match(gioco,/if \(!mondoFermo\(\)\) hud\.disegnaCartellino\(p, cartellino, \{ sopraAzione: Boolean\(azioneCorrente\) \}\);/);
 });

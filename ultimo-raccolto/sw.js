@@ -11,7 +11,7 @@
 // dimenticato non darebbe errore online, e si scoprirebbe solo la prima volta
 // che qualcuno prova a giocare in treno.
 
-const VERSIONE = "ultimo-raccolto-v140";
+const VERSIONE = "ultimo-raccolto-v141";
 
 const RISORSE = [
   "./arte/luoghi.js",
@@ -71,6 +71,7 @@ const RISORSE = [
   "./regole/fasce.js",
   "./regole/sonno.js",
   "./regole/diario.js",
+  "./regole/usi.js",
   "./regole/addosso.js",
   "./regole/fiamma.js",
   "./regole/freddo.js",
