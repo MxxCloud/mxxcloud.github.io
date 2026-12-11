@@ -12,6 +12,26 @@ L'indirizzo è `/ultimo-raccolto/` e non cambierà: rinominarlo romperebbe i
 collegamenti e le partite già salvate, che stanno nell'archivio del browser
 sotto quell'indirizzo.
 
+## M7.18.69 — a cosa serve
+
+Il gioco diceva i tasti, ma non a cosa servissero le cose: un sacco di farina
+trovato al mulino restava un sacco di farina, e per sapere che al fuoco
+diventa pane bisognava chiederlo fuori dal gioco. Adesso ogni cosa lo dice.
+- **Sopra lo zaino.** Quando in mano arriva una cosa diversa — si sceglie una
+  casella, o nella casella scelta entra una cosa nuova — compare per qualche
+  secondo il suo nome e una riga sull'uso: «FARINA — cuocila al fuoco: diventa
+  pane», «CENERE — spargila sull'orto: ingrassa, via i parassiti». Poi
+  svanisce. Mangiare una bacca da una pila di bacche non la riaccende.
+- **Nella cassa** la riga sta sotto il riquadro, per la casella su cui è il
+  cursore, e resta finché il cursore resta lì.
+- **Nelle ricette** sta in fondo al pannello, per quella scelta: il nome
+  «essiccatoio» non diceva che secca carne, pesce e fagioli.
+- Le righe sono 62, una per ogni cosa del gioco, scritte in
+  `regole/usi.js`. Dicono il primo uso, non il manuale. I collaudi
+  controllano che non ne manchi nessuna, che stiano nei riquadri e che dicano
+  il vero: chi si cuoce dice il fuoco, chi si semina lo dice, e i giorni di
+  durata scritti sono quelli del gioco.
+
 ## M7.18.68 — il promemoria ha il fondo
 
 Le scritte accanto allo zaino («H COMANDI», «C COSTRUIRE», la durata
@@ -2849,7 +2869,7 @@ vede arrivare è una trappola.
 
 ## A che punto è
 
-È finita **M7.18.64.1**. Il ciclo di gioco è quello che il pilastro promette: **di
+È finita **M7.18.69**. Il ciclo di gioco è quello che il pilastro promette: **di
 giorno si raccoglie, di notte c'è qualcuno là fuori, l'anno gira che tu sia
 pronto o no — e si muore.** La valle però ti aspetta anche domani, ti aspetta
 anche dopo che sei morto, si rimette a posto da sola se le dai tempo, si sente,
