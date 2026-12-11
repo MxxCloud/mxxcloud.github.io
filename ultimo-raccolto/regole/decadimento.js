@@ -321,6 +321,9 @@ export function nuovoGiorno() {
     // il resto invece di spegnere e basta — chi torna a casa vuole sapere
     // quanto gliene resta, non solo se è ancora acceso.
     const focolaio = FOCOLAI[cambio.oggetto];
+    // Il fuoco di un bivacco lontano (M7.18.71) non mangia la sua legna: brucia
+    // finché il bivacco dura, e lo spegne bivacchi.js.
+    if (focolaio && cambio.bivacco) return;
     if (focolaio) {
       const resta = (cambio.legna ?? focolaio.capienza) - legnaAlGiorno();
       // Un giorno di fuoco, un po' di cenere: la si scrive prima di sapere se

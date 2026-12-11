@@ -12,6 +12,52 @@ L'indirizzo è `/ultimo-raccolto/` e non cambierà: rinominarlo romperebbe i
 collegamenti e le partite già salvate, che stanno nell'archivio del browser
 sotto quell'indirizzo.
 
+## M7.18.71 — i fuochi lontani
+
+Il grano antico è un obiettivo lungo; mancavano le ragioni brevi per
+muoversi, quelle che fanno un giorno diverso dall'altro. Adesso **ogni quattro
+o cinque giorni, una mattina, c'è del fumo all'orizzonte**: lontano, qualcuno
+si era accampato ed è sparito.
+- **Dove.** Nelle terre lontane o nel selvatico, metà e metà; nel selvatico
+  non oltre i mille tasselli dalla fattoria. Mai a meno di quaranta tasselli
+  da te, mai dentro una rovina, sempre su un tratto libero d'erba o di terra.
+  Uno alla volta, e
+  tirato a caso come il tempo: due partite della stessa valle non hanno gli
+  stessi fuochi.
+- **Si dice prima.** La notizia del mattino dice da che parte, vista da dove
+  sei, e in che fascia: «fumo all'orizzonte verso sud-ovest, nel selvatico»,
+  con la seconda riga «un fuoco acceso per tre giorni: guarda la mappa». Va nel
+  diario.
+- **Sulla mappa (TAB)** c'è anche dove non sei mai passato, con un alone
+  arancio e i giorni che restano: «FUOCO LONTANO · 3 GIORNI», poi «ULTIMO
+  GIORNO». La carta si apre su di te, e il fuoco di solito ne sta fuori: allora
+  una freccia del suo colore, sul bordo, dice da che parte sta, con il nome
+  accanto. La carta si può scorrere fino a lui.
+- **Cosa c'è.** Un giaciglio, il fuoco acceso e una cassa di provviste da
+  viaggio: carne, pesce, bacche e fagioli secchi, pane, torce, filo, pelle; più
+  di rado bende, conserve, un'ascia o una lancia. Più ricca nel selvatico (in
+  media cinque pile e mezza contro quattro e mezza), con le stesse leve delle
+  case. Un attrezzo è una fortuna, non la regola: ciascuno in una cassa su tre
+  nel selvatico, in una su cinque nelle terre lontane.
+- **Il fuoco brucia tre giorni** senza legna, e la pioggia non lo spegne: è
+  stato annunciato, e dura quanto ha detto. Acceso non si raccoglie, come ogni
+  fuoco, ed è pieno: non si carica.
+- **Di notte chiama gli infetti** che ha attorno, fino a quaranta tasselli,
+  come la campana della chiesa: è una luce in mezzo al nulla. Nel selvatico, di
+  notte, attorno al fuoco se ne radunano parecchi. Conviene arrivarci di
+  giorno. Chi ti vede o ti sente insegue te, non il fuoco.
+- **Poi si spegne.** A mezzanotte, finito il terzo giorno, resta la fossa con
+  tre di cenere (che si prende, ed è concime). Il giaciglio e la cassa
+  spariscono, con quello che c'era ancora dentro: chi non è arrivato in tempo
+  l'ha perso. Una cassa svuotata e smontata, o un giaciglio raccolto, sono già
+  tuoi e restano. Il mattino lo dice: «il fuoco lontano si è spento».
+- **Si salva** con la partita, e le sue tre cose hanno il loro segno, che il
+  salvataggio controlla. Una partita di prima si carica senza fuochi, e il
+  primo arriva da sé.
+- **Misurato:** in 64 giorni di prova, su tre valli, da 12 a 15 fuochi per
+  valle, uno ogni quattro o cinque giorni, con il salvataggio di ogni giorno
+  valido e ricaricato.
+
 ## M7.18.70 — il grano antico
 
 La partita adesso ha un obiettivo: **ritrovare il grano antico e farlo
@@ -2902,7 +2948,7 @@ vede arrivare è una trappola.
 
 ## A che punto è
 
-È finita **M7.18.70**. Il ciclo di gioco è quello che il pilastro promette: **di
+È finita **M7.18.71**. Il ciclo di gioco è quello che il pilastro promette: **di
 giorno si raccoglie, di notte c'è qualcuno là fuori, l'anno gira che tu sia
 pronto o no — e si muore.** La valle però ti aspetta anche domani, ti aspetta
 anche dopo che sei morto, si rimette a posto da sola se le dai tempo, si sente,
@@ -3721,7 +3767,8 @@ unici (M7.18.56). Come sopra: appunti, non promesse.
   - *Un obiettivo*: il grano antico, una varietà da ritrovare e far
     ripartire. Fatto in M7.18.70.
   - *Eventi lontani*: fumo all'orizzonte, una campana, un fuoco da andare a
-    vedere.
+    vedere. Il fumo e il fuoco fatti in M7.18.71; la campana c'era già, nella
+    chiesa (M7.18.57).
   - *Altri superstiti*: per ora no, deciso insieme.
 - **Difesa notturna.** Allarmi e trappole attorno alla fattoria; un cane
   che avvisa.

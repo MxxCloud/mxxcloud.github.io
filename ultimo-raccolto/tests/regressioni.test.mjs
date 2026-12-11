@@ -32,6 +32,7 @@ import * as sonno from '../regole/sonno.js';
 import * as diario from '../regole/diario.js';
 import { USI, usoDi } from '../regole/usi.js';
 import * as granoAntico from '../regole/granoAntico.js';
+import * as bivacchi from '../regole/bivacchi.js';
 import { GLIFI as GLIFI_TESTO } from '../arte/sprite-testo.js';
 import * as luna from '../regole/luna.js';
 import * as testo from '../arte/testo.js';
@@ -78,6 +79,9 @@ function reset() {
   bisogni.impostaSemprePieni?.(false); salute.impostaIntoccabile?.(false);
   // E il grano antico (M7.18.70): leggenda da raccontare, grano non tornato.
   granoAntico.reimposta?.();
+  // E i fuochi lontani (M7.18.71): nessuno acceso, e nei collaudi non se ne
+  // accende nessuno da solo — chi li vuole se li tira.
+  bivacchi.reimposta?.(); bivacchi.impostaCaso?.(()=>0.99);
   riparo.reimposta(); tempo.reimposta(); bisogni.reimposta(); salute.reimposta();
   inventario.svuota(); modifiche.svuota(); entita.svuota(); simulazione.resoconto(); esplorato.svuota(); ricette.reimposta(); campana.reimposta(); chiasso.reimposta();
   // Il tempo si tira a caso (M7.18.59): nei collaudi con un caso seminato.
@@ -7033,7 +7037,7 @@ test('N apre il diario dal gioco e dalla mappa, il mattino dice quante altre not
   assert.match(gioco,/function muori\(causa\) \{\n  mortoDi = causa;\n  diario\.scrivi\(/);
   assert.match(gioco,/annuncia\("la ferita è sporca", "#9d7fb0"\); diario\.scrivi\(/);
   assert.match(gioco,/annuncia\("hanno sfondato", "#c0705f"\); diario\.scrivi\("hanno sfondato"/);
-  assert.match(gioco,/diario\.reimposta\(\);\n  granoAntico\.reimposta\(\);\n  mappa\.impostaOrti\(/,'una partita nuova comincia con il diario vuoto');
+  assert.match(gioco,/diario\.reimposta\(\);\n  granoAntico\.reimposta\(\);[\s\S]{0,200}?bivacchi\.reimposta\(\);\n  mappa\.impostaOrti\(/,'una partita nuova comincia con il diario vuoto');
   // Il sonno normale in fondo, quello di soprassalto in cima.
   assert.match(gioco,/\.\.\.\(avvisoRisveglio && !avvisoRisveglio\.urgente \? \[avvisoRisveglio\] : \[\]\),\n  \];/);
   const hud=readFileSync(new URL('../interfaccia/hud.js',import.meta.url),'utf8');
@@ -7338,4 +7342,176 @@ test('la leggenda, la scritta dei mulini del selvatico e la schermata del ritorn
   assert.match(gioco,/if \(granoAnticoAperto\) \{\s*if \(comandi\.appenaPremuto\("usa"\) \|\| comandi\.appenaPremuto\("indietro"\)\) granoAnticoAperto = false;/);
   assert.match(gioco,/hud\.disegnaGranoAntico\(p, \{/);
   assert.match(hud,/export function disegnaGranoAntico\(p, \{ giorno, stagione \}\)/);
+});
+
+// M7.18.71 — i fuochi lontani.
+test('un fuoco lontano alla volta, ogni quattro o cinque giorni, per tre giorni, solo nelle terre lontane e nel selvatico',()=>{
+  bivacchi.impostaCaso(generatoreDelTempo(0x5eed));
+  const c=fasce.centro(),eroe={px:(c.tx+0.5)*16,py:(c.ty+0.75)*16};
+  let accesi=0,giorniConFuoco=0,ultimo=null;
+  const durate=[];
+  for(let g=2;g<=400;g++){
+    tempo.impostaGiorno(g);
+    const prima=bivacchi.attivo();
+    const esito=bivacchi.nuovoGiorno(g,eroe);
+    const ora=bivacchi.attivo();
+    if(esito.acceso){
+      accesi++;assert.equal(prima,null,'uno alla volta');
+      assert.ok(bivacchi.FASCE_DEL_FUOCO.includes(ora.fascia));
+      assert.equal(fasce.diTassello(ora.tx,ora.ty),ora.fascia);
+      assert.equal(ora.finisce,g+bivacchi.GIORNI);
+      assert.ok(Math.hypot(ora.tx-c.tx,ora.ty-c.ty)<=1000);
+      assert.ok(Math.hypot(ora.tx-c.tx,ora.ty-c.ty)>=40,'mai sotto gli occhi');
+      // Le tre cose: il giaciglio, il fuoco acceso, la cassa piena.
+      assert.deepEqual(modifiche.di(ora.tx-1,ora.ty),{oggetto:OGGETTO.GIACIGLIO,bivacco:true});
+      assert.deepEqual(modifiche.di(ora.tx,ora.ty),{oggetto:OGGETTO.FALO_ACCESO,legna:2,bivacco:true});
+      const cassa=modifiche.di(ora.tx+1,ora.ty);
+      assert.equal(cassa.oggetto,OGGETTO.CASSA);assert.equal(cassa.bivacco,true);
+      assert.ok(cassa.contenuto.filter(Boolean).length>=3);
+      assert.ok(['nord','sud','est','ovest','nord-est','nord-ovest','sud-est','sud-ovest'].includes(esito.acceso.direzione));
+      assert.equal(esito.acceso.dove,bivacchi.DOVE[ora.fascia]);
+      ultimo={...ora};
+    }
+    if(esito.spento){
+      durate.push(g-ultimo.nato);assert.equal(prima.tx,ultimo.tx);
+      // Resta la fossa con la cenere, e nient'altro.
+      assert.deepEqual(modifiche.di(ultimo.tx,ultimo.ty),{oggetto:OGGETTO.FALO_SPENTO,cenere:3});
+      assert.equal(modifiche.di(ultimo.tx-1,ultimo.ty),undefined);assert.equal(modifiche.di(ultimo.tx+1,ultimo.ty),undefined);
+      assert.equal(mappa.oggettoDi(ultimo.tx+1,ultimo.ty),OGGETTO.NESSUNO);
+    }
+    if(ora)giorniConFuoco++;
+  }
+  assert.ok(durate.length>=60);
+  assert.ok(durate.every(d=>d===bivacchi.GIORNI),'dura tre giorni');
+  const ciclo=399/accesi;
+  assert.ok(ciclo>=4&&ciclo<=5.5,'uno ogni quattro o cinque giorni: '+ciclo.toFixed(2));
+});
+test('il fuoco del bivacco non mangia legna e la pioggia non lo spegne; il tuo sì',()=>{
+  modifiche.imposta(tx+2,ty,{oggetto:OGGETTO.FALO_ACCESO,legna:2,bivacco:true});
+  modifiche.imposta(tx-2,ty,{oggetto:OGGETTO.FALO_ACCESO,legna:2});
+  tempo.impostaGiorno(6);
+  const lasciato=decadimento.nuovoGiorno();
+  assert.equal(modifiche.di(tx+2,ty).legna,2,'il bivacco non consuma');
+  assert.equal(modifiche.di(tx-2,ty).legna,1);
+  assert.equal(lasciato.fuochi,0);
+  meteo.fissa(6,'pioggia');meteo.aggiornaMondo();
+  assert.equal(modifiche.di(tx+2,ty).oggetto,OGGETTO.FALO_ACCESO,'la pioggia non lo spegne');
+  assert.equal(modifiche.di(tx-2,ty).oggetto,OGGETTO.FALO_SPENTO,'il tuo sì');
+});
+test('la cassa del bivacco ha provviste da viaggio, più ricca nel selvatico',()=>{
+  const caso=generatoreDelTempo(0xca55);
+  const media=(fascia)=>{let n=0;for(let i=0;i<300;i++)n+=contenitori.provvisteDelBivacco(fascia,caso).filter(Boolean).length;return n/300;};
+  const lontane=media(2),selvatico=media(3);
+  assert.ok(selvatico>lontane+0.5,`${lontane} → ${selvatico}`);
+  const ammesse=new Set(['carne_secca','pesce_secco','bacche_secche','fagioli_secchi','pane','torcia','filo','pelle','benda','conserva','ascia','lancia']);
+  for(let i=0;i<100;i++)for(const c of contenitori.provvisteDelBivacco(3,caso).filter(Boolean))assert.ok(ammesse.has(c.cosa),c.cosa);
+  // Un attrezzo è una fortuna, non la regola: nel selvatico un'ascia in una
+  // cassa su tre, non in una su due.
+  let asce=0;for(let i=0;i<2000;i++)if(contenitori.provvisteDelBivacco(3,caso).some(c=>c?.cosa==='ascia'))asce++;
+  assert.ok(asce/2000>0.2&&asce/2000<0.42,`asce nel selvatico: ${(asce/20).toFixed(0)}%`);
+});
+test('di notte il fuoco lontano chiama gli infetti che ha attorno, di giorno no',()=>{
+  bivacchi.impostaCaso(generatoreDelTempo(0x5eed));
+  let g=2;while(!bivacchi.nuovoGiorno(g,null).acceso)g++;
+  const f=bivacchi.attivo(),x=(f.tx+0.5)*16,y=(f.ty+0.75)*16;
+  tempo.impostaGiorno(g);tempo.impostaOra(23);
+  assert.deepEqual(bivacchi.richiamo({px:x+30*16,py:y}),{x,y});
+  assert.equal(bivacchi.richiamo({px:x+50*16,py:y}),null,'oltre quaranta tasselli no');
+  const e=infettoEntita.crea(x+20*16,y);
+  infetti.percepisci(e,0.1,{px:x+200*16,py:y},0,false);
+  assert.deepEqual(e.richiamo,{x,y},'chi non ha niente da inseguire va al fuoco');
+  tempo.impostaOra(12);
+  assert.equal(bivacchi.richiamo({px:x+30*16,py:y}),null,'di giorno nessuno');
+});
+test('il fuoco lontano si salva; le sue cose hanno il loro campo, controllato',()=>{
+  bivacchi.impostaCaso(generatoreDelTempo(0x5eed));
+  let g=2;while(!bivacchi.nuovoGiorno(g,null).acceso)g++;
+  const f=bivacchi.attivo();
+  const stato=salvataggio.istantanea(eroe,0);
+  assert.deepEqual(stato.bivacco,{tx:f.tx,ty:f.ty,fascia:f.fascia,nato:g,finisce:g+3});
+  bivacchi.reimposta();assert.ok(salvataggio.applica(stato));
+  assert.deepEqual(bivacchi.attivo(),f);
+  const vecchia={...stato};delete vecchia.bivacco;
+  assert.ok(salvataggio.applica(vecchia));assert.equal(bivacchi.attivo(),null);
+  for(const storto of [{...stato.bivacco,fascia:1},{...stato.bivacco,finisce:g+9},{...stato.bivacco,tx:1.5},'x'])
+    assert.equal(salvataggio.applica({...stato,bivacco:storto}),null,JSON.stringify(storto));
+  // Il segno "bivacco" solo sulle sue tre cose.
+  assert.equal(salvataggio.applica({...stato,modifiche:[{tx:1,ty:1,oggetto:OGGETTO.ALBERO,bivacco:true}]}),null);
+  assert.equal(salvataggio.applica({...stato,modifiche:[{tx:1,ty:1,oggetto:OGGETTO.CASSA,bivacco:'si'}]}),null);
+  assert.ok(salvataggio.applica({...stato,modifiche:[{tx:1,ty:1,oggetto:OGGETTO.GIACIGLIO,bivacco:true}]}));
+});
+test('il mattino lo dice: da che parte, in che fascia, e quando si spegne',()=>{
+  const [n]=diario.notizie({bivaccoAcceso:{direzione:'nord-est',dove:'nel selvatico'}});
+  assert.equal(n.testo,"fumo all'orizzonte verso nord-est, nel selvatico");
+  assert.equal(n.sotto,'un fuoco acceso per tre giorni: guarda la mappa');
+  assert.deepEqual(diario.notizie({bivaccoSpento:1}).map(v=>v.testo),['il fuoco lontano si è spento']);
+  // Dopo le perdite, prima degli avvisi.
+  assert.deepEqual(diario.notizie({polliDiFreddo:1,assetate:2,bivaccoAcceso:{direzione:'sud',dove:'nelle terre lontane'}}).map(v=>v.testo),
+    ['il freddo si è portato via dei polli: 1',"fumo all'orizzonte verso sud, nelle terre lontane","l'orto ha sete: 2"]);
+  assert.equal(bivacchi.direzione(1,0),'est');assert.equal(bivacchi.direzione(0,-1),'nord');
+  assert.equal(bivacchi.direzione(-1,1),'sud-ovest');assert.equal(bivacchi.direzione(1,-1),'nord-est');
+  // E arriva dalla simulazione, a mezzanotte: il fuoco nuovo, poi quello spento.
+  bivacchi.impostaCaso(generatoreDelTempo(0x5eed));
+  tempo.impostaGiorno(3);simulazione.resoconto();
+  const mezzanotte=()=>{tempo.impostaOra(23.9);simulazione.avanza(5,{eroe});return simulazione.resoconto();};
+  let r=mezzanotte(),notti=1;
+  while(!r.bivaccoAcceso&&notti<20){r=mezzanotte();notti++;}
+  const f=bivacchi.attivo();
+  assert.ok(f,'in venti notti almeno un fuoco');
+  assert.equal(r.bivaccoAcceso.tx,f.tx);assert.equal(r.bivaccoAcceso.dove,bivacchi.DOVE[f.fascia]);
+  assert.equal(r.bivaccoAcceso.direzione,bivacchi.direzione(f.tx-eroe.px/16,f.ty-eroe.py/16),"vista da dov'è l'eroe");
+  assert.equal(r.bivaccoSpento,0);
+  assert.equal(mezzanotte().bivaccoSpento,0);assert.equal(mezzanotte().bivaccoSpento,0);
+  const fine=mezzanotte();
+  assert.equal(fine.bivaccoSpento,1);assert.equal(fine.bivaccoAcceso,null,'mai acceso e spento la stessa notte');
+  assert.equal(bivacchi.attivo(),null);
+});
+test('il fuoco del bivacco acceso non si raccoglie né si carica; la cassa vuota e il giaciglio si portano via, e allora restano tuoi',()=>{
+  bivacchi.impostaCaso(generatoreDelTempo(0x5eed));
+  let g=2;while(!bivacchi.nuovoGiorno(g,null).acceso)g++;
+  const f=bivacchi.attivo();
+  tempo.impostaGiorno(g);tempo.impostaOra(12);
+  // Davanti al fuoco, a mani vuote e con la legna in mano.
+  const davanti=(x)=>({...eroe,px:(x+0.5)*16,py:(f.ty+1.75)*16,guarda:'su'});
+  assert.match(azioni.smontaggioPossibile(davanti(f.tx)).impedito,/acceso: 2\/2/);
+  inventario.aggiungi('legna',3);
+  const conLaLegna=azioni.azionePossibile(davanti(f.tx),'legna',inventario.contenuto().findIndex(c=>c?.cosa==='legna'));
+  assert.equal(conLaLegna.tipo,'guarda','pieno: due su due, e non cala');
+  // La cassa piena non si smonta; svuotata sì, e quella smontata e rimessa
+  // non sparisce più.
+  assert.ok(azioni.smontaggioPossibile(davanti(f.tx+1)).impedito);
+  modifiche.imposta(f.tx+1,f.ty,{...modifiche.di(f.tx+1,f.ty),contenuto:Array(contenitori.CASELLE).fill(null)});
+  assert.equal(azioni.smontaggioPossibile(davanti(f.tx+1)).impedito,null);
+  modifiche.imposta(f.tx+1,f.ty,{oggetto:OGGETTO.CASSA});
+  for(let n=0;n<3;n++)bivacchi.nuovoGiorno(g+1+n,null);
+  assert.equal(bivacchi.attivo(),null);
+  assert.deepEqual(modifiche.di(f.tx+1,f.ty),{oggetto:OGGETTO.CASSA},'la cassa rimessa a posto è tua');
+  assert.equal(modifiche.di(f.tx-1,f.ty),undefined,'il giaciglio del bivacco se ne va');
+});
+test('sulla mappa il fuoco lontano ha il suo segno e i giorni che restano; le sue cose non sembrano tue',()=>{
+  const carta=readFileSync(new URL('../interfaccia/mappa.js',import.meta.url),'utf8');
+  assert.match(carta,/if \(!tipo \|\| cambio\.bivacco\) return;/);
+  assert.match(carta,/segno\(c, "bivacco", puntoDelFuoco\.x, puntoDelFuoco\.y, u\);/);
+  // Fuori dalla carta, che si apre su di te, una freccia del suo colore sul bordo.
+  assert.match(carta,/if \(puntoDelFuoco && fuoriDallaCarta\(puntoDelFuoco\)\) \{\s*nomeAlBordo\(c, nomeDelFuoco\(\), versoDi\(c, puntoDelFuoco, area, u, BIVACCO\), area, u, BIVACCO\);/);
+  assert.match(carta,/FUOCO LONTANO · \$\{giorni === 1 \? "ULTIMO GIORNO" : `\$\{giorni\} GIORNI`\}/);
+  assert.match(carta,/if \(fuoco && minX !== Infinity\) allarga\(/);
+  const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
+  assert.match(gioco,/granoAntico\.reimposta\(\);[\s\S]{0,200}?bivacchi\.reimposta\(\);/);
+});
+test('il fuoco lontano non si accende sotto gli occhi: dove cadrebbe, se ci sei tu a due passi, non cade',()=>{
+  // Dove cade il primo fuoco di questa sequenza, con l'eroe alla fattoria.
+  bivacchi.impostaCaso(generatoreDelTempo(0xf0c0));
+  let g=2;while(!bivacchi.nuovoGiorno(g,eroe).acceso)g++;
+  const primo=bivacchi.attivo();
+  // La stessa sequenza, con l'eroe a cinque tasselli da lì: ogni prova tira
+  // gli stessi numeri, e la sola differenza è chi guarda.
+  bivacchi.reimposta();
+  for(const x of [primo.tx-1,primo.tx,primo.tx+1])mappa.cambiaTassello(x,primo.ty,null);
+  const lì={px:(primo.tx+5.5)*16,py:(primo.ty+0.75)*16};
+  bivacchi.impostaCaso(generatoreDelTempo(0xf0c0));
+  for(let h=2;h<=g;h++)bivacchi.nuovoGiorno(h,lì);
+  const ora=bivacchi.attivo();
+  assert.ok(!ora||ora.tx!==primo.tx||ora.ty!==primo.ty,'non lo stesso posto');
+  if(ora)assert.ok(Math.hypot(ora.tx-(primo.tx+5),ora.ty-primo.ty)>=40,'se si accende, lontano da te');
 });
