@@ -25,6 +25,8 @@ const LUNGHEZZA = 120;
 const GRIGIO = "#c9b189";
 const ROSSO = "#c0705f";
 const VERDE = "#9ec97e";
+const ARANCIO = "#e0a050";
+const TENUE = "#9a9689";
 
 let righe = [];
 
@@ -107,6 +109,14 @@ export function notizie(r, { arrivata = null, arrivo = null, canicola = false } 
   if (r.spentiLegna > 0) di("il fuoco ha finito la legna", ROSSO);
   if (r.spentiPioggia > 0) di("la pioggia ha spento il fuoco", ROSSO);
   if (r.torceFinite > 0) di("la torcia si è consumata", ROSSO);
+  // Un fuoco lontano (M7.18.71): dopo le perdite e prima degli avvisi, perché
+  // è un'occasione con la scadenza. Da che parte e in che fascia nella riga
+  // che resta nel diario; quanto dura e dove guardare nella seconda.
+  if (r.bivaccoAcceso) {
+    n.push({ testo: `fumo all'orizzonte verso ${r.bivaccoAcceso.direzione}, ${r.bivaccoAcceso.dove}`, colore: ARANCIO,
+      sotto: "un fuoco acceso per tre giorni: guarda la mappa" });
+  }
+  if (r.bivaccoSpento > 0) di("il fuoco lontano si è spento", TENUE);
   // Gli avvisi dopo i fatti: parlano di oggi e di stanotte.
   if (r.polliAffamati > 0) di(`i polli hanno fame: ${r.polliAffamati}`, GRIGIO);
   if (r.polloDomani > 0) di("il pollo nello zaino non passa un'altra notte", GRIGIO);

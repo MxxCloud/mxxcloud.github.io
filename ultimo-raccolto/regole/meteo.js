@@ -189,7 +189,9 @@ export function aggiornaMondo() {
     // legna non si riprende, altrimenti accendere sotto l'acqua costerebbe
     // soltanto il fastidio di riaccendere. È il prezzo che rende una chioma o
     // un tetto una scelta invece di un dettaglio.
-    if (c.oggetto === OGGETTO.FALO_ACCESO && !fuocoCoperto(tx,ty)) {
+    // Tranne quello di un bivacco lontano (M7.18.71): il suo fumo deve vedersi
+    // per i tre giorni che il mattino ha promesso.
+    if (c.oggetto === OGGETTO.FALO_ACCESO && !c.bivacco && !fuocoCoperto(tx,ty)) {
       const {legna, ...resto} = c;
       cambi.push({tx,ty,c:{...resto,oggetto:OGGETTO.FALO_SPENTO}});spenti++;
     }

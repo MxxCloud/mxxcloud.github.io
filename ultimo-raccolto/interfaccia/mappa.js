@@ -30,6 +30,7 @@ import * as mappa from "../mondo/mappa.js";
 import * as modifiche from "../mondo/modifiche.js";
 import * as esplorato from "../regole/esplorato.js";
 import * as fasce from "../regole/fasce.js";
+import * as bivacchi from "../regole/bivacchi.js";
 import { OGGETTO, TERRENO } from "../mondo/generazione.js";
 
 const { SETTORE } = mappa;
@@ -106,6 +107,8 @@ const FATTORIA = "#9db8ec";
 // I luoghi unici (M7.18.56): oro, il colore più acceso della carta, perché
 // sono le destinazioni. Ognuno ha la sua sagoma.
 const UNICO = "#f0c95a";
+// Il fuoco lontano (M7.18.71), del colore del suo fumo all'alba.
+const BIVACCO = "#e0704a";
 const TIPI_UNICI = new Set(["torre", "cava", "mulino", "chiesa"]);
 
 // --- l'atlante dei settori ------------------------------------------------
@@ -329,6 +332,9 @@ function confini() {
     const [tx0, ty0] = k.split(",").map(Number);
     allarga(Math.floor(tx0 / SETTORE), Math.floor(ty0 / SETTORE));
   }
+  // E il fuoco lontano (M7.18.71), che è lontano apposta.
+  const fuoco = bivacchi.attivo();
+  if (fuoco && minX !== Infinity) allarga(Math.floor(fuoco.tx / SETTORE), Math.floor(fuoco.ty / SETTORE));
   if (minX === Infinity) return null;
   return { x0: minX * SETTORE, y0: minY * SETTORE, x1: (maxX + 1) * SETTORE, y1: (maxY + 1) * SETTORE };
 }
@@ -591,11 +597,22 @@ export function disegna(p, eroe) {
 
   modifiche.perOgnuno((tx, ty, cambio) => {
     const tipo = SEGNAPOSTI[cambio.oggetto];
-    if (!tipo) return;
+    // Le cose di un bivacco lontano (M7.18.71) non sono tue: hanno il loro
+    // segno, qui sotto, e non quelli del tuo fuoco e della tua cassa.
+    if (!tipo || cambio.bivacco) return;
     if (!esplorato.eVisto(Math.floor(tx / SETTORE), Math.floor(ty / SETTORE))) return;
     const punto = suCarta(tx + 0.5, ty + 0.5);
     if (inVista(punto)) segno(c, tipo, punto.x, punto.y, u);
   });
+
+  // Il fuoco lontano acceso (M7.18.71): sulla carta anche dove non si è mai
+  // passati — è la ragione per andarci — con i giorni che gli restano.
+  const fuoco = bivacchi.attivo();
+  const puntoDelFuoco = fuoco ? suCarta(fuoco.tx + 0.5, fuoco.ty + 0.5) : null;
+  if (fuoco && inVista(puntoDelFuoco)) {
+    segno(c, "bivacco", puntoDelFuoco.x, puntoDelFuoco.y, u);
+    nomi.push({ testo: nomeDelFuoco(), x: puntoDelFuoco.x, y: puntoDelFuoco.y + 4 * u, colore: BIVACCO });
+  }
 
   // La fattoria: dove comincia la partita e dove ricomincia un superstite.
   const fattoria = mappa.laFattoria();
@@ -639,11 +656,19 @@ export function disegna(p, eroe) {
   c.lineWidth = Math.max(1, u / 2);
   c.strokeRect(area.x, area.y, area.w, area.h);
 
+  const fuoriDallaCarta = (q) => q.x < area.x || q.y < area.y || q.x > area.x + area.w || q.y > area.y + area.h;
+
+  // Il fuoco lontano fuori dalla carta (M7.18.71): la carta si apre su di te
+  // e il fuoco è lontano apposta, quindi una freccia del suo colore sul bordo
+  // dice da che parte sta, con il nome accanto, a ogni zoom. Senza, "guarda la
+  // mappa" voleva dire andarlo a cercare.
+  if (puntoDelFuoco && fuoriDallaCarta(puntoDelFuoco)) {
+    nomeAlBordo(c, nomeDelFuoco(), versoDi(c, puntoDelFuoco, area, u, BIVACCO), area, u, BIVACCO);
+  }
+
   // Se la carta si è spostata lontano da te, una freccia sul bordo dice da
   // che parte sei.
-  if (io.x < area.x || io.y < area.y || io.x > area.x + area.w || io.y > area.y + area.h) {
-    versoDiTe(c, io, area, u);
-  }
+  if (fuoriDallaCarta(io)) versoDi(c, io, area, u);
 
   legenda(c, u, W, H);
 }
@@ -871,6 +896,12 @@ function segno(c, tipo, x, y, u) {
   if (tipo === "rovina") return casetta(c, x, y, 1.8 * u, ROVINA);
   if (tipo === "fattoria") return casetta(c, x, y, 2.8 * u, FATTORIA);
   if (tipo === "fuoco") return cerchio(c, x, y, 1.5 * u, "#f2c14e");
+  // Il fuoco lontano: un alone e un punto, più grande del tuo fuoco, perché
+  // lo si cerca da lontano.
+  if (tipo === "bivacco") {
+    cerchio(c, x, y, 3.2 * u, "rgb(224 112 74 / 0.35)");
+    return cerchio(c, x, y, 1.8 * u, BIVACCO);
+  }
   if (tipo === "cassa") return quadrato(c, x, y, 1.4 * u, "#d8bf8f");
   if (tipo === "letto") return quadrato(c, x, y, 1.4 * u, FATTORIA);
   if (tipo === "corpo") {
@@ -941,30 +972,59 @@ function freccia(c, x, y, guarda, u) {
   c.restore();
 }
 
-function versoDiTe(c, io, area, u) {
+// Una freccia sul bordo della carta verso un punto che sta fuori: bianca per
+// te, del suo colore per il fuoco lontano (M7.18.71). Restituisce dove l'ha
+// messa e verso dove punta, per chi ci scrive accanto.
+function versoDi(c, punto, area, u, colore = "#ffffff") {
   const cx = area.x + area.w / 2;
   const cy = area.y + area.h / 2;
-  const a = Math.atan2(io.y - cy, io.x - cx);
+  const a = Math.atan2(punto.y - cy, punto.x - cx);
   // Il punto del bordo in quella direzione, un po' dentro.
   const m = 5 * u;
   const k = Math.min(
     (area.w / 2 - m) / Math.max(Math.abs(Math.cos(a)), 1e-6),
     (area.h / 2 - m) / Math.max(Math.abs(Math.sin(a)), 1e-6),
   );
+  const x = cx + Math.cos(a) * k;
+  const y = cy + Math.sin(a) * k;
   c.save();
-  c.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k);
+  c.translate(x, y);
   c.rotate(a);
   c.beginPath();
   c.moveTo(3 * u, 0);
   c.lineTo(-2 * u, 2.2 * u);
   c.lineTo(-2 * u, -2.2 * u);
   c.closePath();
-  c.fillStyle = "#ffffff";
+  c.fillStyle = colore;
   c.strokeStyle = CONTORNO;
   c.lineWidth = u;
   c.stroke();
   c.fill();
   c.restore();
+  return { x, y, a };
+}
+
+// Il nome del fuoco lontano con i giorni che gli restano (M7.18.71), sul suo
+// segno o accanto alla sua freccia.
+function nomeDelFuoco() {
+  const giorni = bivacchi.giorniRimasti();
+  return `FUOCO LONTANO · ${giorni === 1 ? "ULTIMO GIORNO" : `${giorni} GIORNI`}`;
+}
+
+// Il nome accanto a una freccia di bordo, verso l'interno, senza uscire dalla
+// carta: di fianco sui lati, sotto o sopra in alto e in basso.
+function nomeAlBordo(c, testo, { x, y, a }, area, u, colore) {
+  const misura = 3.3 * u;
+  const diLato = Math.abs(Math.cos(a)) * area.h > Math.abs(Math.sin(a)) * area.w;
+  if (diLato) {
+    const alto = Math.min(Math.max(y - misura / 2, area.y + 2 * u), area.y + area.h - misura - 2 * u);
+    scrivi(c, testo, x - Math.sign(Math.cos(a)) * 5 * u, alto, misura, colore, Math.cos(a) > 0 ? "right" : "left", true);
+    return;
+  }
+  const terzo = area.w / 3;
+  const allineamento = x < area.x + terzo ? "left" : x > area.x + area.w - terzo ? "right" : "center";
+  const dx = allineamento === "left" ? -2 * u : allineamento === "right" ? 2 * u : 0;
+  scrivi(c, testo, x + dx, Math.sin(a) > 0 ? y - 5 * u - misura : y + 5 * u, misura, colore, allineamento, true);
 }
 
 // I simboli dei tuoi segni. Nessuno somiglia ai segni della valle: sono

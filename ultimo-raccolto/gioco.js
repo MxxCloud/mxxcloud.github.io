@@ -73,6 +73,7 @@ import * as esplorato from "./regole/esplorato.js";
 import * as fasce from "./regole/fasce.js";
 import * as diario from "./regole/diario.js";
 import * as granoAntico from "./regole/granoAntico.js";
+import * as bivacchi from "./regole/bivacchi.js";
 
 const { TASSELLO } = schermo;
 
@@ -80,7 +81,7 @@ const { TASSELLO } = schermo;
 // a rispondere alla domanda "sto giocando l'ultima versione?", che senza un
 // numero a schermo non ha risposta: una copia vecchia rimasta nella cache del
 // browser è identica a un aggiornamento mai pubblicato.
-const VERSIONE = "M7.18.70";
+const VERSIONE = "M7.18.71";
 
 // Il numero però sta in questo file soltanto, e da solo non bastava: in
 // M7.15.7 lo schermo diceva la versione nuova mentre mondo/mappa.js arrivava
@@ -278,6 +279,9 @@ function avviaNuovaPartita(giorno) {
   // antico (M7.18.70), che a una partita nuova va raccontata da capo.
   diario.reimposta();
   granoAntico.reimposta();
+  // E nessun fuoco lontano acceso (M7.18.71): quello della partita di prima
+  // era in un'altra valle.
+  bivacchi.reimposta();
   mappa.impostaOrti(parametri.has("orti") ? Number(parametri.get("orti")) : estraiOrti());
   provaIlGiorno(giorno);
   chiudiLIniziale();
@@ -2356,6 +2360,8 @@ if (parametri.has("diagnostica")) {
     contenitori,
     // Le fasce di distanza (M7.18.61), per mettersi su un confine.
     fasce,
+    // I fuochi lontani (M7.18.71), per andarci senza aspettarli.
+    bivacchi,
     riparo,
     cassaAperta: () => (cassaAperta ? { ...cassaAperta } : null),
     ricetteAperte: () => ricetteAperte,

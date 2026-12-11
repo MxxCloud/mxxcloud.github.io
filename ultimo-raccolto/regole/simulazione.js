@@ -10,9 +10,11 @@ import * as orto from "./orto.js";
 import * as decadimento from "./decadimento.js";
 import * as ricrescita from "./ricrescita.js";
 import * as polli from "./polli.js";
+import * as bivacchi from "./bivacchi.js";
 
 const vuoto = () => ({ uovaDeposte: 0, pulciniNati: 0, pulciniCresciuti: [], polliNelloZaino: 0, polloDomani: 0, polliScappati: 0, pulciniPersi: 0, polliAffamati: 0, polliDiFame: 0, polliDiFreddo: 0,
-  cresciute: 0, appassite: 0, seccate: 0, alBuio: 0, alChiuso: 0, assetate: 0, aSeme: 0, mangiate: 0, parassitiNuovi: 0, parassitiContagiate: 0, parassitiUccise: 0, spentiLegna: 0, spentiPioggia: 0, torceFinite: 0, guaste: 0, inScadenza: 0, tornati: 0, risvegliForzati: 0 });
+  cresciute: 0, appassite: 0, seccate: 0, alBuio: 0, alChiuso: 0, assetate: 0, aSeme: 0, mangiate: 0, parassitiNuovi: 0, parassitiContagiate: 0, parassitiUccise: 0, spentiLegna: 0, spentiPioggia: 0, torceFinite: 0, guaste: 0, inScadenza: 0, tornati: 0, risvegliForzati: 0,
+  bivaccoAcceso: null, bivaccoSpento: 0 });
 let eventi = vuoto();
 
 export function resoconto() {
@@ -102,6 +104,10 @@ export function avanza(secondi, { eroe = null, dorme = false, nelLetto = false, 
       // Come le assetate: lo stato di stamattina.
       eventi.polloDomani = pollame.avvisoZaino;
       eventi.polliAffamati = pollame.affamati;
+      // I fuochi lontani (M7.18.71): uno si spegne, o forse se ne accende uno.
+      const fuoco = bivacchi.nuovoGiorno(tempo.giornoCorrente(), eroe);
+      if (fuoco.acceso) eventi.bivaccoAcceso = fuoco.acceso;
+      if (fuoco.spento) eventi.bivaccoSpento += 1;
     }
   }
   return trascorsi;

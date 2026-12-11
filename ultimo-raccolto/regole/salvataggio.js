@@ -24,6 +24,7 @@ import * as ricette from "./ricette.js";
 import * as campana from "./campana.js";
 import * as diario from "./diario.js";
 import * as granoAntico from "./granoAntico.js";
+import * as bivacchi from "./bivacchi.js";
 import * as stagioni from "./stagioni.js";
 import * as mappa from "../mondo/mappa.js";
 import * as modifiche from "../mondo/modifiche.js";
@@ -145,6 +146,9 @@ export function istantanea(eroe, casellaScelta) {
     // il grano è tornato. Un salvataggio di prima non ce l'ha, e si sente
     // raccontare la leggenda caricandolo.
     granoAntico: granoAntico.stato(),
+    // Il fuoco lontano acceso (M7.18.71), o null. Le sue tre cose stanno nelle
+    // modifiche; qui c'è dove e fino a quando.
+    bivacco: bivacchi.stato(),
     // Il tempo che ha fatto e che farà domani (M7.18.59): si tira a caso
     // giorno per giorno, quindi va scritto. Senza, si tira di nuovo.
     calendario: meteo.registroDelTempo(),
@@ -277,6 +281,10 @@ function modificaValida(v) {
   // Il tepore del focolare spento: il giorno in cui si è spento, e solo su un
   // focolare spento (vedi decadimento.tiepido).
   if (!presente(v, "tepore", n => positivo(n) && v.oggetto === OGGETTO.FOCOLARE_SPENTO)) return false;
+  // Le tre cose di un bivacco lontano (M7.18.71): vero e basta, e solo sul
+  // fuoco acceso, sul giaciglio e sulla cassa (vedi bivacchi.js).
+  if (!presente(v, "bivacco", b => b === true
+    && [OGGETTO.FALO_ACCESO, OGGETTO.GIACIGLIO, OGGETTO.CASSA].includes(v.oggetto))) return false;
   // Quale coltura, e a che passo della sua fila. Il passo deve cadere sullo
   // stadio che il tassello dice di essere — o sull'ultimo, per quella andata
   // a seme — perché è da lì che riparte la crescita: un passo avanti rispetto
@@ -350,6 +358,7 @@ export function valido(stato) {
   if (!presente(stato, "campana", campana.statoValido)) return false;
   if (!presente(stato, "diario", diario.statoValido)) return false;
   if (!presente(stato, "granoAntico", granoAntico.statoValido)) return false;
+  if (!presente(stato, "bivacco", bivacchi.statoValido)) return false;
   if (!presente(stato, "calendario", meteo.registroValido)) return false;
   if (!presente(stato, "imparate", v => Array.isArray(v) && v.length <= 32 && v.every(ricette.imparataValida))) return false;
   if (!presente(stato, "avvistati", v => Array.isArray(v) && v.length <= 100000 &&
@@ -421,6 +430,7 @@ export function applica(stato) {
   campana.ripristina(stato.campana ?? null);
   diario.ripristina(stato.diario ?? []);
   granoAntico.ripristina(stato.granoAntico ?? null);
+  bivacchi.ripristina(stato.bivacco ?? null);
   if (inventario.quante("piccone") > 0) ricette.impara("piccone");
 
   return {

@@ -271,9 +271,20 @@ export function bottinoDi(tx, ty) {
   const fascia = dellaFattoria(tx, ty) ? 0 : fasce.diTassello(tx, ty);
   const { pile, lena } = PER_FASCIA[fascia];
   const tavola = tavolaPer(dellaFattoria(tx, ty) ? BOTTINO_FATTORIA : tavolaLuogo ?? BOTTINO, fascia);
-  const totale = pesoDi(tavola);
   const quante = pile + (tavolaLuogo ? 1 + Math.floor(caso() * 2)
     : PILE[0] + Math.floor(caso() * (PILE[1] - PILE[0] + 1)));
+  riempi(fila, tavola, quante, caso, lena);
+  // Dopo il resto e fuori dal generatore: il bottino di prima non cambia, si
+  // aggiunge una pila.
+  if (ripiegoDelLino(tx, ty)) inventario.mettiIn(fila, "semi_lino", SEMI_DI_RIPIEGO);
+  return fila;
+}
+
+// Il riempimento di una cassa da una tavola, "quante" pile pescate col suo
+// generatore. Lo usano le casse che c'erano già e, da M7.18.71, quelle dei
+// bivacchi lontani (vedi bivacchi.js): stessa regola, stesse leve.
+function riempi(fila, tavola, quante, caso, lena) {
+  const totale = pesoDi(tavola);
   // Mai due volte la stessa cosa. Non è pulizia: gli attrezzi si impilano a
   // uno, quindi due zappe sono due caselle occupate da due zappe — visto in
   // una prova, e una casa che contiene due zappe e nient'altro racconta un
@@ -296,9 +307,39 @@ export function bottinoDi(tx, ty) {
     // quello che regge da nuova: serve ancora, e non ti risolve la stagione.
     inventario.mettiIn(fila, voce.cosa, n, undefined, usiTrovati(voce.cosa, caso, lena));
   }
-  // Dopo il resto e fuori dal generatore: il bottino di prima non cambia, si
-  // aggiunge una pila.
-  if (ripiegoDelLino(tx, ty)) inventario.mettiIn(fila, "semi_lino", SEMI_DI_RIPIEGO);
+}
+
+// --- i bivacchi lontani (M7.18.71) ------------------------------------------
+
+// Le provviste di chi si era accampato lontano: roba da viaggio, secca e
+// leggera, che chi scappava non ha fatto in tempo a riprendersi. Non il
+// bottino di una casa — niente semi, niente pietra — ma quello che serve per
+// tornare a casa, e ogni tanto un attrezzo.
+const BOTTINO_BIVACCO = [
+  { cosa: "carne_secca", da: 2, a: 4, peso: 3 },
+  { cosa: "pesce_secco", da: 2, a: 3, peso: 2 },
+  { cosa: "bacche_secche", da: 3, a: 5, peso: 3 },
+  { cosa: "fagioli_secchi", da: 2, a: 4, peso: 2 },
+  { cosa: "pane", da: 1, a: 2, peso: 2 },
+  { cosa: "torcia", da: 1, a: 2, peso: 2 },
+  { cosa: "filo", da: 2, a: 4, peso: 2 },
+  { cosa: "pelle", da: 1, a: 2, peso: 1 },
+  { cosa: "benda", da: 1, a: 2, peso: 2, raro: true },
+  { cosa: "conserva", da: 1, a: 2, peso: 1, raro: true },
+  // Gli attrezzi a mezzo peso: a peso pieno, nel selvatico, c'era un'ascia in
+  // una cassa su due e una lancia in una su due, e un fuoco ogni cinque giorni
+  // avrebbe tolto al banco la ragione di esserci. Così ciascuno in una cassa su
+  // tre nel selvatico, e in una su cinque nelle terre lontane.
+  { cosa: "ascia", da: 1, a: 1, peso: 0.5, raro: true },
+  { cosa: "lancia", da: 1, a: 1, peso: 0.5, raro: true },
+];
+
+// Tre pile, quattro o cinque nel selvatico, più quelle della fascia: più
+// lontano, più ricca, con le stesse leve delle case (vedi PER_FASCIA).
+export function provvisteDelBivacco(fascia, caso) {
+  const fila = vuote();
+  const { pile, lena } = PER_FASCIA[fascia];
+  riempi(fila, tavolaPer(BOTTINO_BIVACCO, fascia), 3 + pile + Math.floor(caso() * 2), caso, lena);
   return fila;
 }
 

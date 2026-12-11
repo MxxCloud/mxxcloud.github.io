@@ -25,6 +25,7 @@ import * as tempo from "./tempo.js";
 import * as chiasso from "./chiasso.js";
 import * as salute from "./salute.js";
 import * as campana from "./campana.js";
+import * as bivacchi from "./bivacchi.js";
 import * as fasce from "./fasce.js";
 
 // Quanti al massimo, nel cuore della notte. Cinque è tarato su una cosa sola:
@@ -205,6 +206,9 @@ export function percepisci(e, passo, eroe, raggioChiasso, conLuce) {
   if (e.memoria === 0) e.richiamo = null;
   // La campana (M7.18.57): chi non ha niente da inseguire va alla chiesa.
   if (!e.richiamo) e.richiamo = campana.richiamo();
+  // E il fuoco di un bivacco lontano, di notte, chiama chi ha attorno
+  // (M7.18.71): una luce in mezzo al nulla.
+  if (!e.richiamo) e.richiamo = bivacchi.richiamo(e);
 }
 
 // --- il giro --------------------------------------------------------------
