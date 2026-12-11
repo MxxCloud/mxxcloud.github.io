@@ -31,6 +31,7 @@ import * as polli from "./polli.js";
 import * as esplorato from "./esplorato.js";
 import * as campana from "./campana.js";
 import * as sonno from "./sonno.js";
+import * as granoAntico from "./granoAntico.js";
 
 const { TASSELLO } = schermo;
 
@@ -1670,6 +1671,11 @@ function esegui(eroe, cosaInMano, indice, azione) {
   }
 
   const ottenuto = resaDi(raccolta, tx, ty);
+  // La prima spiga matura di grano antico (M7.18.70): il grano è tornato
+  // nella valle. Si guarda prima di liberare il tassello, che si porta via la
+  // coltura.
+  const ritorno = oggetto === OGGETTO.MATURA && precedente.coltura === "grano_antico"
+    && granoAntico.raccolto(tempo.giornoCorrente());
   const avanzate = [];
   for (const voce of ottenuto) {
     const resto = inventario.aggiungi(voce.cosa, voce.quante);
@@ -1706,5 +1712,6 @@ function esegui(eroe, cosaInMano, indice, azione) {
     ottenuto,
     avanzate,
     perse,
+    granoAnticoTornato: ritorno,
   };
 }

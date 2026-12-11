@@ -86,6 +86,11 @@ export const GLIFI = {
   ":": [".", "x", ".", "x", "."],
   ".": [".", ".", ".", ".", "x"],
   ",": [".", ".", ".", "x", "x"],
+  // Il punto e virgola mancava come l'apostrofo e la percentuale: le righe
+  // di "a cosa serve" (M7.18.69) ne sono piene — "si semina; al mulino
+  // diventa farina" — e uscivano con il punto interrogativo in mezzo. I due
+  // punti sopra, la virgola sotto.
+  ";": [".", "x", ".", "x", "x"],
   "-": ["...", "...", "xxx", "...", "..."],
   "/": ["..x", "..x", ".x.", "x..", "x.."],
   "+": ["...", ".x.", "xxx", ".x.", "..."],

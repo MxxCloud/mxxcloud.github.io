@@ -47,6 +47,7 @@ export const USI = {
   semi_cavolo: "il cavolo regge l'inverno: seminalo",
   semi_lino: "il lino dà il filo: seminalo nell'orto",
   grano: "si semina; al mulino diventa farina",
+  grano_antico: "seminalo: regge la sete, rende grano e semi",
   cenere: "spargila sull'orto: ingrassa, via i parassiti",
   pollina: "spargila sull'orto: ingrassa la terra",
   spaventapasseri: "posalo nell'orto: tiene via le bestie",

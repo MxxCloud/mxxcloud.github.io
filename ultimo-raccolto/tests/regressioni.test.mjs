@@ -31,6 +31,7 @@ import * as fasce from '../regole/fasce.js';
 import * as sonno from '../regole/sonno.js';
 import * as diario from '../regole/diario.js';
 import { USI, usoDi } from '../regole/usi.js';
+import * as granoAntico from '../regole/granoAntico.js';
 import { GLIFI as GLIFI_TESTO } from '../arte/sprite-testo.js';
 import * as luna from '../regole/luna.js';
 import * as testo from '../arte/testo.js';
@@ -75,6 +76,8 @@ function reset() {
   pesca.interrompi(); mappa.impostaGelo(false); orto.impostaBestie(false); orto.impostaParassiti(false);
   // La modalità esplora (M7.18.62) non si spegne con reimposta(): qui sì.
   bisogni.impostaSemprePieni?.(false); salute.impostaIntoccabile?.(false);
+  // E il grano antico (M7.18.70): leggenda da raccontare, grano non tornato.
+  granoAntico.reimposta?.();
   riparo.reimposta(); tempo.reimposta(); bisogni.reimposta(); salute.reimposta();
   inventario.svuota(); modifiche.svuota(); entita.svuota(); simulazione.resoconto(); esplorato.svuota(); ricette.reimposta(); campana.reimposta(); chiasso.reimposta();
   // Il tempo si tira a caso (M7.18.59): nei collaudi con un caso seminato.
@@ -4228,7 +4231,7 @@ test('la lista dei comandi nomina ogni tasto del gioco, e H la apre',()=>{
   assert.match(hud,/titolo: \(\) => \["AVVIA NUOVA PARTITA", "CARICA PARTITA", "COMANDI"\]/);
   const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
   assert.match(gioco,/const VOCI_TITOLO = \["nuova", "carica", "comandi"\]/);
-  assert.match(gioco,/comandiAperti \|\| diarioAperto \|\| iniziale !== null/,'il mondo si ferma mentre si leggono');
+  assert.match(gioco,/comandiAperti \|\| diarioAperto \|\| granoAnticoAperto \|\| iniziale !== null/,'il mondo si ferma mentre si leggono');
 });
 
 // M7.18.24 — lo steccato si collega ai vicini.
@@ -6294,7 +6297,9 @@ test('arrivando a un luogo unico si legge l’iscrizione, e il carattere ha tutt
     for(const ch of (u.nome+u.iscrizione).toUpperCase())assert.ok(GLIFI[ch],`manca il glifo «${ch}» (${u.id})`);
   }
   const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
-  assert.match(gioco,/annuncia\(luogo\.nome, [^)]*luogo\.iscrizione\)/);
+  // Da M7.18.70 i mulini del selvatico hanno la loro scritta; gli altri luoghi
+  // dicono la loro.
+  assert.match(gioco,/const iscrizione = luogo && granoAntico\.custodito\(luogo, luogo\.tx0, luogo\.ty0\) \? ISCRIZIONE_DEL_GRANO : luogo\?\.iscrizione;\s*if \(chiaveLuogo && chiaveLuogo !== luogoAttuale\) annuncia\(luogo\.nome, [^)]*iscrizione\);/);
   assert.match(gioco,/messaggio\.vita -= passo \/ messaggio\.durata/);
   const hud=readFileSync(new URL('../interfaccia/hud.js',import.meta.url),'utf8');
   assert.match(hud,/messaggio\.sotto/);
@@ -7028,7 +7033,7 @@ test('N apre il diario dal gioco e dalla mappa, il mattino dice quante altre not
   assert.match(gioco,/function muori\(causa\) \{\n  mortoDi = causa;\n  diario\.scrivi\(/);
   assert.match(gioco,/annuncia\("la ferita è sporca", "#9d7fb0"\); diario\.scrivi\(/);
   assert.match(gioco,/annuncia\("hanno sfondato", "#c0705f"\); diario\.scrivi\("hanno sfondato"/);
-  assert.match(gioco,/diario\.reimposta\(\);\n  mappa\.impostaOrti\(/,'una partita nuova comincia con il diario vuoto');
+  assert.match(gioco,/diario\.reimposta\(\);\n  granoAntico\.reimposta\(\);\n  mappa\.impostaOrti\(/,'una partita nuova comincia con il diario vuoto');
   // Il sonno normale in fondo, quello di soprassalto in cima.
   assert.match(gioco,/\.\.\.\(avvisoRisveglio && !avvisoRisveglio\.urgente \? \[avvisoRisveglio\] : \[\]\),\n  \];/);
   const hud=readFileSync(new URL('../interfaccia/hud.js',import.meta.url),'utf8');
@@ -7169,6 +7174,11 @@ test('ogni cosa del gioco dice a cosa serve, in una riga che sta nei riquadri',(
     assert.equal(uso,uso.trim());assert.ok(!/\.$/.test(uso),k+': senza punto in fondo');
   }
   assert.equal(usoDi('farina'),'cuocila al fuoco: diventa pane');
+  // Ogni lettera delle righe c'è nel carattere del gioco (M7.18.70): il punto
+  // e virgola mancava, e usciva come un punto interrogativo.
+  for(const [k,uso] of Object.entries(USI))for(const ch of (CATALOGO[k].nome+uso).toUpperCase())
+    assert.ok(ch===' '||GLIFI_TESTO[ch],`manca il glifo «${ch}» in ${k}`);
+  assert.ok(GLIFI_TESTO[';']);
   assert.equal(usoDi(null),null);assert.equal(usoDi('niente'),null);
 });
 test('le righe di uso dicono il vero: cottura, semina, essiccatoio, giorni di durata, cassa',()=>{
@@ -7201,4 +7211,131 @@ test('il cartellino sopra lo zaino, la riga sotto la cassa e quella delle ricett
   const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
   assert.match(gioco,/if \(inMano !== inManoPrima\) \{\s*inManoPrima = inMano;\s*cartellino = inMano \? \{ cosa: inMano, vita: 1 \} : null;/);
   assert.match(gioco,/if \(!mondoFermo\(\)\) hud\.disegnaCartellino\(p, cartellino, \{ sopraAzione: Boolean\(azioneCorrente\) \}\);/);
+});
+
+// M7.18.70 — il grano antico.
+// I mulini di questa valle entro quattro regioni dalla fattoria, con la cassa
+// e la fascia di distanza della cassa.
+function muliniAttorno(){
+  const trovati=[];
+  for(let ry=-4;ry<=4;ry++)for(let rx=-4;rx<=4;rx++){
+    if(rovine.tipoDellaRegione(rx,ry)!=='mulino')continue;
+    const m=mappa.uniciAttorno(rx*256,ry*256,0).find(u=>u.unico==='mulino');
+    if(!m)continue;
+    const cassa=segnoNelLuogo(m,'c');
+    trovati.push({m,cassa,fascia:fasce.diTassello(cassa.tx,cassa.ty)});
+  }
+  return trovati;
+}
+test('il grano antico si semina come il grano, regge la sete, e rende grano e semi',()=>{
+  const g=colture.COLTURE.grano_antico,grano=colture.COLTURE.grano;
+  assert.equal(colture.dalSeme('grano_antico'),'grano_antico');
+  assert.deepEqual(g.stagioni,grano.stagioni);assert.deepEqual(g.stadi,grano.stadi);
+  assert.equal(g.sete,2*grano.sete,'regge il doppio della sete');
+  assert.equal(g.canicola,false);
+  assert.deepEqual(g.raccolto,[{cosa:'grano',quante:4},{cosa:'grano_antico',quante:2}]);
+  const tot=r=>r.reduce((n,v)=>n+v.quante,0);
+  assert.equal(tot(g.raccolto),tot(grano.raccolto),'rende quanto il grano, non di più');
+  // Non è mangime, non si mangia, non si guasta: è il seme da riseminare.
+  assert.ok(!polli.MANGIMI.has('grano_antico'));
+  assert.equal(CATALOGO.grano_antico.commestibile,undefined);assert.equal(CATALOGO.grano_antico.dura,undefined);
+  assert.equal(CATALOGO.grano_antico.nome,'Grano antico');assert.ok(Array.isArray(CATALOGO.grano_antico.icona));
+  assert.notDeepEqual(CATALOGO.grano_antico.icona,CATALOGO.grano.icona,'si distingue dal grano nello zaino');
+  assert.notDeepEqual(ortoArte.disegnoDi('grano_antico','MATURA'),ortoArte.disegnoDi('grano','MATURA'),'e nel campo');
+});
+test('senz’acqua il grano antico aspetta una settimana, il grano quattro giorni; la canicola secca il grano e lui no',()=>{
+  // Giorni di primavera senza pioggia: la sete conta uno al giorno.
+  const pianta=(coltura,x)=>modifiche.imposta(x,ty+2,{oggetto:OGGETTO.GERMOGLIO,coltura,passo:1});
+  pianta('grano',tx-2);pianta('grano_antico',tx+2);
+  let mortoIlGrano=null,mortoLAntico=null;
+  for(let d=14;d<=24;d++){
+    meteo.fissa(d-1,'sereno');tempo.impostaGiorno(d);orto.nuovoGiorno();
+    if(mortoIlGrano===null&&modifiche.di(tx-2,ty+2)?.oggetto===OGGETTO.APPASSITA)mortoIlGrano=d-13;
+    if(mortoLAntico===null&&modifiche.di(tx+2,ty+2)?.oggetto===OGGETTO.APPASSITA)mortoLAntico=d-13;
+  }
+  assert.equal(mortoIlGrano,4,'il grano secca al quarto giorno asciutto');
+  assert.equal(mortoLAntico,8,'il grano antico all’ottavo');
+  // Un giorno di canicola: il grano spuntato e non innaffiato secca la notte
+  // stessa, quello antico no — per lui è un giorno arido, che conta doppio.
+  reset();
+  pianta('grano',tx-2);pianta('grano_antico',tx+2);
+  meteo.fissa(1,'canicola');tempo.impostaGiorno(1);
+  assert.equal(orto.seccaStanotte(modifiche.di(tx-2,ty+2),1),true);
+  assert.equal(orto.seccaStanotte(modifiche.di(tx+2,ty+2),1),false);
+  tempo.impostaGiorno(2);orto.nuovoGiorno();
+  assert.equal(modifiche.di(tx-2,ty+2).oggetto,OGGETTO.APPASSITA);
+  assert.equal(modifiche.di(tx+2,ty+2).oggetto,OGGETTO.GERMOGLIO);assert.equal(modifiche.di(tx+2,ty+2).secco,2);
+  // Senz'acqua non cresce: aspetta, e cresce il giorno che lo si innaffia.
+  orto.innaffia(tx+2,ty+2,OGGETTO.GERMOGLIO);meteo.fissa(2,'arido');tempo.impostaGiorno(3);orto.nuovoGiorno();
+  assert.equal(modifiche.di(tx+2,ty+2).oggetto,OGGETTO.CRESCIUTA);
+});
+test('nei mulini del selvatico la cassa ha tre semi di grano antico, negli altri no',()=>{
+  for(const seme of ['review','valle-1','valle-2','valle-3']){
+    mappa.inizializza(seme);
+    const mulini=muliniAttorno();
+    const lontani=mulini.filter(m=>m.fascia===3),vicini=mulini.filter(m=>m.fascia<3);
+    assert.ok(lontani.length>0,seme+': nel selvatico c’è almeno un mulino');
+    assert.ok(vicini.length>0,seme+': e ce n’è anche vicino a casa');
+    for(const {cassa,fascia} of mulini){
+      const fila=contenitori.bottinoDi(cassa.tx,cassa.ty).filter(Boolean);
+      const semi=fila.find(c=>c.cosa==='grano_antico');
+      if(fascia===3)assert.equal(semi?.quantita,granoAntico.SEMI_NEL_MULINO,seme+' nel selvatico');
+      else assert.equal(semi,undefined,seme+' fuori dal selvatico');
+      // Il resto della cassa del mulino è quello di sempre.
+      assert.ok(fila.some(c=>c.cosa==='farina')&&fila.some(c=>c.cosa==='grano'));
+    }
+  }
+  assert.equal(granoAntico.SEMI_NEL_MULINO,3);
+});
+test('la prima spiga raccolta riporta il grano antico nella valle, una volta sola',()=>{
+  tempo.impostaGiorno(14);
+  assert.equal(granoAntico.eTornato(),false);
+  modifiche.imposta(tx+1,ty,{oggetto:OGGETTO.MATURA,coltura:'grano_antico',passo:4,maturata:14});
+  const esito=azioni.agisci(eroe,null);
+  assert.equal(esito.tipo,'raccolto');assert.equal(esito.granoAnticoTornato,true);
+  assert.equal(inventario.quante('grano'),4);assert.equal(inventario.quante('grano_antico'),2);
+  assert.equal(granoAntico.eTornato(),true);assert.equal(granoAntico.giornoDelRitorno(),14);
+  // La seconda spiga è un raccolto come un altro.
+  tempo.impostaGiorno(20);
+  modifiche.imposta(tx+1,ty,{oggetto:OGGETTO.MATURA,coltura:'grano_antico',passo:4,maturata:20});
+  assert.equal(azioni.agisci(eroe,null).granoAnticoTornato,false);
+  assert.equal(granoAntico.giornoDelRitorno(),14);
+  // Il grano normale non riporta niente.
+  granoAntico.reimposta();
+  modifiche.imposta(tx+1,ty,{oggetto:OGGETTO.MATURA,coltura:'grano',passo:4,maturata:20});
+  assert.equal(azioni.agisci(eroe,null).granoAnticoTornato,false);assert.equal(granoAntico.eTornato(),false);
+});
+test('la leggenda e il ritorno si salvano; una partita di prima se la sente raccontare',()=>{
+  assert.equal(granoAntico.daRaccontare(),true);
+  granoAntico.racconta();granoAntico.raccolto(9);
+  const stato=salvataggio.istantanea(eroe,0);
+  assert.deepEqual(stato.granoAntico,{raccontato:true,tornato:9});
+  granoAntico.reimposta();assert.ok(salvataggio.applica(stato));
+  assert.equal(granoAntico.daRaccontare(),false);assert.equal(granoAntico.giornoDelRitorno(),9);
+  const vecchia={...stato};delete vecchia.granoAntico;
+  assert.ok(salvataggio.applica(vecchia));
+  assert.equal(granoAntico.daRaccontare(),true,'la partita di prima sente la leggenda');assert.equal(granoAntico.eTornato(),false);
+  for(const storto of [{raccontato:'si',tornato:null},{raccontato:true,tornato:0},{raccontato:true,tornato:2.5},null,'x'])
+    assert.equal(salvataggio.applica({...stato,granoAntico:storto}),null,JSON.stringify(storto));
+});
+test('la leggenda, la scritta dei mulini del selvatico e la schermata del ritorno',()=>{
+  // Le righe stanno nel diario senza accorciarsi e sotto l'annuncio senza
+  // passare sotto le scritte del tempo; e il carattere ha tutte le lettere.
+  assert.ok(testo.larghezza(granoAntico.RACCONTO.toUpperCase())<=248);
+  for(const riga of granoAntico.ANNUNCIO.sotto.toUpperCase().split('\n'))assert.ok(testo.larghezza(riga)<=186,riga);
+  const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
+  const scritta=gioco.match(/const ISCRIZIONE_DEL_GRANO = "(.+)";/)?.[1];
+  assert.ok(scritta&&/^«.+»$/.test(scritta));assert.ok(testo.larghezza(scritta.toUpperCase())<=186);
+  const hud=readFileSync(new URL('../interfaccia/hud.js',import.meta.url),'utf8');
+  const righe=[...hud.slice(hud.indexOf('export function disegnaGranoAntico')).matchAll(/centrata\("([^"]+)"/g)].map(m=>m[1]);
+  assert.ok(righe.length>=5);
+  for(const t of [granoAntico.RACCONTO,granoAntico.ANNUNCIO.testo,granoAntico.ANNUNCIO.sotto.replace('\n',' '),scritta,...righe])
+    for(const ch of t.toUpperCase())assert.ok(ch===' '||GLIFI_TESTO[ch],`manca «${ch}» in ${t}`);
+  // La leggenda si racconta una volta, a schermo libero; la schermata si apre
+  // al ritorno, ferma il mondo e si chiude con la barra.
+  assert.match(gioco,/if \(iniziale === null && !mondoFermo\(\) && !messaggio && granoAntico\.daRaccontare\(\)\) \{\s*granoAntico\.racconta\(\);\s*diario\.scrivi\(granoAntico\.RACCONTO/);
+  assert.match(gioco,/if \(esito\.granoAnticoTornato\) \{\s*granoAnticoAperto = true;/);
+  assert.match(gioco,/if \(granoAnticoAperto\) \{\s*if \(comandi\.appenaPremuto\("usa"\) \|\| comandi\.appenaPremuto\("indietro"\)\) granoAnticoAperto = false;/);
+  assert.match(gioco,/hud\.disegnaGranoAntico\(p, \{/);
+  assert.match(hud,/export function disegnaGranoAntico\(p, \{ giorno, stagione \}\)/);
 });

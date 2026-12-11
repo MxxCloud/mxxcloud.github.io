@@ -72,6 +72,7 @@ import * as tinte from "./interfaccia/tinte.js";
 import * as esplorato from "./regole/esplorato.js";
 import * as fasce from "./regole/fasce.js";
 import * as diario from "./regole/diario.js";
+import * as granoAntico from "./regole/granoAntico.js";
 
 const { TASSELLO } = schermo;
 
@@ -79,7 +80,7 @@ const { TASSELLO } = schermo;
 // a rispondere alla domanda "sto giocando l'ultima versione?", che senza un
 // numero a schermo non ha risposta: una copia vecchia rimasta nella cache del
 // browser è identica a un aggiornamento mai pubblicato.
-const VERSIONE = "M7.18.69";
+const VERSIONE = "M7.18.70";
 
 // Il numero però sta in questo file soltanto, e da solo non bastava: in
 // M7.15.7 lo schermo diceva la versione nuova mentre mondo/mappa.js arrivava
@@ -122,6 +123,9 @@ let comandiAperti = false;
 // Il diario (M7.18.64): aperto, e da quale voce comincia la pagina.
 let diarioAperto = false;
 let diarioInizio = 0;
+// La schermata del grano antico tornato (M7.18.70): aperta una volta sola,
+// alla prima spiga raccolta, e chiusa con la barra.
+let granoAnticoAperto = false;
 let ricettaScelta = 0;
 // Se c'è un banco a portata, chiesto una volta all'apertura del pannello e non
 // a ogni fotogramma. Si può: con il pannello aperto il mondo è fermo e il
@@ -139,6 +143,8 @@ let messaggio = null;
 let cartellino = null;
 let inManoPrima = null;
 const DURATA_CARTELLINO = 3.5;
+// La scritta dei mulini del selvatico, al posto di quella di tutti i mulini.
+const ISCRIZIONE_DEL_GRANO = "«Il grano dei padri, per chi è venuto fin qui.»";
 // Il giorno di canicola già annunciato (M7.18.42). La canicola è uno stato e
 // non un fatto della notte: senza segnarla si riannuncerebbe a ogni
 // fotogramma, coprendo per tutto il giorno ogni altro messaggio.
@@ -268,8 +274,10 @@ function avviaNuovaPartita(giorno) {
   // Il tempo di una partita nuova non è ancora successo (M7.18.59): quello
   // tirato mentre il titolo era aperto non conta.
   meteo.dimenticaIlTempo();
-  // E il diario è di un'altra valle (M7.18.64).
+  // E il diario è di un'altra valle (M7.18.64), come la leggenda del grano
+  // antico (M7.18.70), che a una partita nuova va raccontata da capo.
   diario.reimposta();
+  granoAntico.reimposta();
   mappa.impostaOrti(parametri.has("orti") ? Number(parametri.get("orti")) : estraiOrti());
   provaIlGiorno(giorno);
   chiudiLIniziale();
@@ -288,7 +296,7 @@ function estraiOrti() {
 // invece di restare tre condizioni ricopiate in tre punti: la quarta sarebbe
 // stata la prima a essere dimenticata da qualche parte.
 function mondoFermo() {
-  return ricetteAperte || comandiAperti || diarioAperto || iniziale !== null || partitaAperta || mappaAperta
+  return ricetteAperte || comandiAperti || diarioAperto || granoAnticoAperto || iniziale !== null || partitaAperta || mappaAperta
     || cassaAperta !== null || mortoDi !== null;
 }
 
@@ -1054,6 +1062,13 @@ function leggiComandi(passo) {
     return;
   }
 
+  // La schermata del grano antico (M7.18.70), come quella della morte: si
+  // legge, e la barra — o Esc — la chiude. Il mondo intanto sta fermo.
+  if (granoAnticoAperto) {
+    if (comandi.appenaPremuto("usa") || comandi.appenaPremuto("indietro")) granoAnticoAperto = false;
+    return;
+  }
+
   // La schermata iniziale prende tutti i comandi: nessuno dei suoi tasti deve
   // valere anche come gesto nel mondo, altrimenti la barra che conferma
   // "avvia" darebbe anche una zappata a caso.
@@ -1467,6 +1482,13 @@ function leggiComandi(passo) {
     suono.suona(NEGATO);
     annuncia("zaino pieno: getta qualcosa con G", "#c0705f");
   } else if (esito.tipo === "raccolto") {
+    // La prima spiga di grano antico (M7.18.70): la schermata, la campana e il
+    // diario. Il raccolto si annuncia lo stesso qui sotto, e si legge dopo.
+    if (esito.granoAnticoTornato) {
+      granoAnticoAperto = true;
+      suono.suona(CAMPANA);
+      diario.scrivi("il grano antico è tornato nella valle", "#f0c95a");
+    }
     const elenco = esito.ottenuto.map((v) => `+${v.quante} ${nomeDi(v.cosa)}`).join("  ");
     if (esito.perse.length > 0) annuncia("zaino pieno, perso qualcosa", "#c0705f");
     else if (esito.avanzate.length > 0) annuncia("zaino pieno: il resto è per terra", "#c9b189");
@@ -1649,7 +1671,10 @@ function aggiorna(passo) {
     if (scoperti.length > 0) mappaGrande.aggiungi(scoperti);
     const luogo = mappa.luogoIn(Math.floor(eroe.px / TASSELLO), Math.floor(eroe.py / TASSELLO), 3);
     const chiaveLuogo = luogo ? `${luogo.tx0},${luogo.ty0}` : null;
-    if (chiaveLuogo && chiaveLuogo !== luogoAttuale) annuncia(luogo.nome, luogo.unico ? "#f0c95a" : "#c9b189", luogo.iscrizione);
+    // I mulini del selvatico hanno un'altra scritta (M7.18.70): sono quelli
+    // del grano antico, e chi ci arriva deve capirlo da quello che legge.
+    const iscrizione = luogo && granoAntico.custodito(luogo, luogo.tx0, luogo.ty0) ? ISCRIZIONE_DEL_GRANO : luogo?.iscrizione;
+    if (chiaveLuogo && chiaveLuogo !== luogoAttuale) annuncia(luogo.nome, luogo.unico ? "#f0c95a" : "#c9b189", iscrizione);
     // Un orto a cui si arriva finisce sulla mappa con le sue piante (M7.18.40).
     if (luogo?.luogo === "orto") esplorato.segnaOrto(luogo);
     luogoAttuale = chiaveLuogo;
@@ -1689,6 +1714,15 @@ function aggiorna(passo) {
   if (messaggio) {
     messaggio.vita -= passo / messaggio.durata;
     if (messaggio.vita <= 0) messaggio = null;
+  }
+
+  // La leggenda del grano antico (M7.18.70), una volta per partita: a una
+  // partita nuova, e a una salvata prima che il grano esistesse. Aspetta lo
+  // schermo libero, come la canicola: arriva dopo quello che c'era da dire.
+  if (iniziale === null && !mondoFermo() && !messaggio && granoAntico.daRaccontare()) {
+    granoAntico.racconta();
+    diario.scrivi(granoAntico.RACCONTO, "#f0c95a");
+    annuncia(granoAntico.ANNUNCIO.testo, "#f0c95a", granoAntico.ANNUNCIO.sotto);
   }
 
   // A cosa serve (M7.18.69): quando in mano arriva una cosa diversa — una
@@ -2078,6 +2112,12 @@ function disegnaInterfaccia() {
     });
   }
   if (partitaAperta) hud.disegnaPartita(p, datiDellaPartita());
+  if (granoAnticoAperto) {
+    hud.disegnaGranoAntico(p, {
+      giorno: granoAntico.giornoDelRitorno() ?? tempo.giornoCorrente(),
+      stagione: stagioni.stagioneCorrente(),
+    });
+  }
   // Ultima di tutte: copre anche lo zaino e la minimappa, che a quel punto non
   // sono più cose su cui si possa agire.
   if (mortoDi !== null) {

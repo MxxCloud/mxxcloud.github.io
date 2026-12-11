@@ -259,6 +259,10 @@ export const CATALOGO = {
   // Il grano (M7.18.25): il mangime del pollaio e il seme di sé stesso. Crudo
   // non si mangia e non si guasta: sta in fondo a una cassa fino all'inverno.
   grano: { nome: "Grano", icona: arte.GRANO, pila: 40 },
+  // Il grano antico (M7.18.70): solo seme, si trova nei mulini del selvatico
+  // (vedi contenitori.js e granoAntico.js). Non si mangia, non si macina e
+  // non è mangime: serve a riseminarsi.
+  grano_antico: { nome: "Grano antico", icona: arte.GRANO_ANTICO, pila: 40 },
   semi_lino: { nome: "Semi di lino", icona: arte.SEMI_LINO, pila: 40 },
   // Il filo è quello che il lino rende, ed esiste per non essere fibra: la
   // fibra si strappa ai cespugli, il filo si coltiva. Cuce quello che la fibra
