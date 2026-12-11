@@ -20,7 +20,9 @@
 //   l'unica cosa fresca di gennaio;
 // - il lino non si mangia: rende filo, cioè bende, lenze e pelli cucite, e
 //   contende al cibo lo spazio dell'orto;
-// - il grano non si mangia crudo: è il mangime del pollaio, e non si guasta.
+// - il grano non si mangia crudo: è il mangime del pollaio, e non si guasta;
+// - il grano antico (M7.18.70) non si compra né si trova lungo la strada: sta
+//   nei mulini del selvatico, e regge la sete come nessun'altra.
 
 import { OGGETTO } from "../mondo/generazione.js";
 
@@ -38,6 +40,7 @@ const { SEMINATO: S, GERMOGLIO: G, CRESCIUTA: C, MATURA: M } = OGGETTO;
 // - aSeme: cosa rende andata a seme, o null se non ci va: una patata lasciata
 //   nella terra non fa semi, marcisce;
 // - gelo: se d'inverno si ferma invece di morire;
+// - canicola: se il giorno di canicola lo secca come le altre (vedi orto.js);
 // - ingrassa: se il raccolto ridà fertilità alla terra invece di toglierla.
 // Quanti semi rende una pianta andata a seme: tre. In M7.18.23 erano saliti a
 // sei, perché il mangime dei polli veniva dai semi e un pollaio voleva sei
@@ -126,6 +129,28 @@ export const COLTURE = {
     aSeme: null,
     gelo: false,
     quando: "il grano si semina in primavera, d'estate e d'autunno",
+  },
+  // Il grano antico (M7.18.70): l'obiettivo del gioco. Si trova solo nelle
+  // casse dei mulini del selvatico, e quello che sa fare è una cosa sola, la
+  // più utile a chi deve partire: regge la sete. Una settimana senz'acqua non
+  // lo secca, il doppio del grano, e la canicola non lo uccide in una notte.
+  // Senz'acqua però non cresce — un passo per ogni giorno innaffiato, come
+  // tutti — quindi chi parte lo ritrova dove l'aveva lasciato, non maturo.
+  //
+  // Rende quanto il grano, sei chicchi, ma divisi: quattro di grano da usare
+  // (il mulino, il pollaio) e due di grano antico da riseminare. Il seme non
+  // è mangime e non si macina: è la cosa che si è andati a prendere nel
+  // selvatico, e perderla dando da mangiare ai polli sarebbe una trappola.
+  grano_antico: {
+    nome: "grano antico", seme: "grano_antico", verbo: "Semina",
+    stagioni: ["primavera", "estate", "autunno"],
+    stadi: [S, G, C, C, M],
+    sete: 8,
+    canicola: false,
+    raccolto: [{ cosa: "grano", quante: 4 }, { cosa: "grano_antico", quante: 2 }],
+    aSeme: null,
+    gelo: false,
+    quando: "il grano antico si semina in primavera, d'estate e d'autunno",
   },
 };
 

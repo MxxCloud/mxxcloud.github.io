@@ -357,6 +357,40 @@ export function disegnaMorte(p, { causa, giorno, stagione, corpo }) {
   centrata("SPAZIO  UN NUOVO SUPERSTITE", y + altezza - 13, BORDO_SCELTO);
 }
 
+// --- il grano antico (M7.18.70) ---------------------------------------------
+
+// La schermata del ritorno: come quella della morte, ma d'oro, e dice l'altra
+// cosa che una partita può raccontare. Il giorno in cui è successo, cosa sa
+// fare il grano che si è portato a casa, e che si continua: non è la fine
+// della partita, è la fine del viaggio.
+const ORO = "#f0c95a";
+
+export function disegnaGranoAntico(p, { giorno, stagione }) {
+  p.fillStyle = "rgb(8 9 12 / 0.82)";
+  p.fillRect(0, 0, schermo.LARGHEZZA, schermo.ALTEZZA);
+
+  const larghezza = 226;
+  const altezza = 90;
+  const x = Math.round((schermo.LARGHEZZA - larghezza) / 2);
+  const y = Math.round((schermo.ALTEZZA - altezza) / 2);
+
+  riquadro(p, x, y, larghezza, altezza, FONDO_PIENO, ORO);
+
+  const centrata = (scritta, ry, colore) => {
+    testo.disegna(p, scritta, Math.round((schermo.LARGHEZZA - testo.larghezza(scritta)) / 2), ry, colore);
+  };
+
+  centrata("IL GRANO ANTICO È TORNATO", y + 12, ORO);
+  centrata("NELLA VALLE", y + 21, ORO);
+  centrata(`GIORNO ${giorno}  ${stagione.toUpperCase()}`, y + 33, TENUE);
+
+  centrata("REGGE LA SETE: UNA SETTIMANA SENZ'ACQUA", y + 48, GRIGIO);
+  centrata("E LA CANICOLA NON LO SECCANO.", y + 56, GRIGIO);
+  centrata("OGNI PIANTA RIDÀ DUE SEMI: RISEMINALO.", y + 64, GRIGIO);
+
+  centrata("SPAZIO  CONTINUA", y + altezza - 13, BORDO_SCELTO);
+}
+
 // --- orologio -------------------------------------------------------------
 
 // La stagione ha il suo colore, preso dalla valle che disegna. Serve a farla

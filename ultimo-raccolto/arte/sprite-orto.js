@@ -273,6 +273,27 @@ const ALTRE = {
       ".y.",
     ],
   },
+  // Il grano antico (M7.18.70): cresce come il grano, e si riconosce alla
+  // fine, dalle spighe rossicce con le barbe scure che il grano biondo non
+  // ha. Da lontano un campo color ruggine.
+  grano_antico: {
+    GERMOGLIO: [
+      "y.y",
+      ".y.",
+      "...",
+    ],
+    CRESCIUTA: [
+      "yxy",
+      "yxy",
+      ".x.",
+    ],
+    MATURA: [
+      "K.K",
+      "lMl",
+      "l.l",
+      ".4.",
+    ],
+  },
   // Il grano (M7.18.25): fili d'erba fitti, poi steli alti, e alla fine le
   // spighe dorate che si piegano. Da lontano un campo biondo.
   grano: {

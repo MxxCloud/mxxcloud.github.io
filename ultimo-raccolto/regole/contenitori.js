@@ -20,6 +20,7 @@ import { CATALOGO } from "./oggetti.js";
 import * as ricette from "./ricette.js";
 import * as inventario from "./inventario.js";
 import * as fasce from "./fasce.js";
+import * as granoAntico from "./granoAntico.js";
 
 // Dodici caselle contro le otto dello zaino. Una cassa deve valere il viaggio
 // — otto e otto avrebbe voluto dire svuotare lo zaino e non poterci mettere
@@ -261,6 +262,9 @@ export function bottinoDi(tx, ty) {
       const n = voce.da + Math.floor(caso() * (voce.a - voce.da + 1));
       inventario.mettiIn(fila, voce.cosa, n, undefined, usiTrovati(voce.cosa, caso));
     }
+    // I mulini del selvatico custodiscono il grano antico (M7.18.70): sempre,
+    // e fuori dal generatore, così il resto della cassa resta quello di prima.
+    if (granoAntico.custodito(luogo, tx, ty)) inventario.mettiIn(fila, "grano_antico", granoAntico.SEMI_NEL_MULINO);
     return fila;
   }
   const tavolaLuogo = BOTTINO_LUOGHI[luogo?.luogo];

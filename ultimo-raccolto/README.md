@@ -12,6 +12,39 @@ L'indirizzo è `/ultimo-raccolto/` e non cambierà: rinominarlo romperebbe i
 collegamenti e le partite già salvate, che stanno nell'archivio del browser
 sotto quell'indirizzo.
 
+## M7.18.70 — il grano antico
+
+La partita adesso ha un obiettivo: **ritrovare il grano antico e farlo
+ripartire.**
+- **Si sa dall'inizio.** A una partita nuova — e a una salvata prima di
+  questa versione — il gioco racconta la leggenda: il grano antico non temeva
+  la sete, e lo tenevano i mulini del selvatico. Resta nel diario. Nient'altro:
+  quali mulini, e dove, li si cerca da soli, con la torre e con la mappa.
+- **Dove sta.** Nella cassa di ogni mulino del selvatico, oltre alla farina e
+  al grano, ci sono **tre semi di grano antico**. Il più vicino sta fra i 760
+  e gli 860 tasselli dalla fattoria (misurato su sei valli): quasi un giorno
+  di cammino, e almeno una notte fuori, nella fascia dove escono già al
+  tramonto. Entrando in quei mulini la scritta sul muro non è quella di tutti
+  i mulini: «Il grano dei padri, per chi è venuto fin qui.»
+- **Cosa sa fare.** Si semina come il grano, nelle stesse stagioni, e cresce
+  allo stesso modo. Ma **regge la sete**: lo secca una settimana senz'acqua,
+  il doppio del grano, e la canicola non lo uccide in una notte (per lui è un
+  giorno arido, che conta doppio). Senz'acqua però non cresce: aspetta. Si
+  semina prima di partire e lo si ritrova dove lo si era lasciato.
+- **Cosa rende.** Quanto il grano, sei chicchi, ma divisi: **quattro di grano**
+  da usare — il mulino, il pollaio — e **due di grano antico** da riseminare.
+  Il seme non è mangime e non si macina: è la cosa che si è andati a prendere
+  nel selvatico, e darlo ai polli per sbaglio sarebbe una trappola.
+- **L'obiettivo.** Alla **prima spiga matura raccolta** si apre una schermata,
+  «Il grano antico è tornato nella valle», con il giorno, e la campana. La
+  barra la chiude e la partita continua. Succede una volta per partita, e si
+  salva.
+- **Nello zaino e nel campo** si distingue dal grano: la spiga è rossiccia,
+  con le barbe.
+- **Corretto:** il carattere del gioco non aveva il punto e virgola, e nelle
+  righe di «a cosa serve» (M7.18.69) usciva come un punto interrogativo. Ora
+  c'è, e un collaudo controlla che ogni lettera di quelle righe esista.
+
 ## M7.18.69 — a cosa serve
 
 Il gioco diceva i tasti, ma non a cosa servissero le cose: un sacco di farina
@@ -2869,7 +2902,7 @@ vede arrivare è una trappola.
 
 ## A che punto è
 
-È finita **M7.18.69**. Il ciclo di gioco è quello che il pilastro promette: **di
+È finita **M7.18.70**. Il ciclo di gioco è quello che il pilastro promette: **di
 giorno si raccoglie, di notte c'è qualcuno là fuori, l'anno gira che tu sia
 pronto o no — e si muore.** La valle però ti aspetta anche domani, ti aspetta
 anche dopo che sei morto, si rimette a posto da sola se le dai tempo, si sente,
@@ -3686,7 +3719,7 @@ unici (M7.18.56). Come sopra: appunti, non promesse.
   - *Serrature*: porte e casse chiuse che vogliono un attrezzo o una
     chiave trovata altrove.
   - *Un obiettivo*: il grano antico, una varietà da ritrovare e far
-    ripartire.
+    ripartire. Fatto in M7.18.70.
   - *Eventi lontani*: fumo all'orizzonte, una campana, un fuoco da andare a
     vedere.
   - *Altri superstiti*: per ora no, deciso insieme.

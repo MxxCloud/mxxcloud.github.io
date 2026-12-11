@@ -617,6 +617,26 @@ export const ANNAFFIATOIO_PIENO = [
   "............",
 ];
 
+// Il grano antico (M7.18.70): la stessa spiga, ma rossiccia e con le reste,
+// le barbe lunghe dei grani di una volta — color legno e non scure, perché
+// sul fondo della casella le scure sparivano. Deve distinguersi dal grano a colpo
+// d'occhio nello zaino: è il seme che si è andati a prendere nel selvatico, e
+// confonderlo con il mangime vorrebbe dire darlo ai polli.
+export const GRANO_ANTICO = [
+  "..W.....W...",
+  "...W.l.W....",
+  "....lMl.....",
+  "...W.l.W....",
+  "....lMl.....",
+  "...W.l.W....",
+  "....lMl.....",
+  ".....4......",
+  ".....4......",
+  ".....4......",
+  "............",
+  "............",
+];
+
 // Il grano (M7.18.25): una spiga dorata sullo stelo.
 export const GRANO = [
   "............",

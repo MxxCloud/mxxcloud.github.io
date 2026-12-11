@@ -75,15 +75,21 @@ function seteDi(giorno) {
 }
 
 // Il giorno di canicola (M7.18.42) una pianta spuntata che nessuno ha
-// innaffiato secca la notte stessa, senza il giorno di grazia.
+// innaffiato secca la notte stessa, senza il giorno di grazia. Tranne chi la
+// regge (M7.18.70, il grano antico): per lei è un giorno arido come gli altri,
+// che conta doppio sulla sete.
 function canicola(giorno) {
   return meteo.evento(giorno) === "canicola";
+}
+
+function temeLaCanicola(cambio) {
+  return colture.di(cambio?.coltura).canicola !== false;
 }
 
 // Una pianta assetata secca stanotte se nessuno la innaffia oggi? Serve a chi
 // la guarda: "ha sete" e "stanotte è morta" chiedono due fretta diverse.
 export function seccaStanotte(cambio, giorno = tempo.giornoCorrente()) {
-  if (canicola(giorno) && spuntata(cambio?.oggetto) && inCrescita(cambio?.oggetto) && !cambio.bagnato) return true;
+  if (canicola(giorno) && temeLaCanicola(cambio) && spuntata(cambio?.oggetto) && inCrescita(cambio?.oggetto) && !cambio.bagnato) return true;
   return (cambio?.secco ?? 0) + seteDi(giorno) >= sogliaDi(cambio);
 }
 
@@ -322,7 +328,7 @@ export function nuovoGiorno() {
       return;
     }
     if (!spuntata(cambio.oggetto)) return;
-    if (canicola(giorno - 1)) {
+    if (canicola(giorno - 1) && temeLaCanicola(cambio)) {
       seccate.push({ tx, ty, cambio });
       return;
     }

@@ -23,6 +23,7 @@ import * as inventario from "./inventario.js";
 import * as ricette from "./ricette.js";
 import * as campana from "./campana.js";
 import * as diario from "./diario.js";
+import * as granoAntico from "./granoAntico.js";
 import * as stagioni from "./stagioni.js";
 import * as mappa from "../mondo/mappa.js";
 import * as modifiche from "../mondo/modifiche.js";
@@ -140,6 +141,10 @@ export function istantanea(eroe, casellaScelta) {
     // Il diario (M7.18.64): le ultime voci, perché chi riprende la partita
     // deve poter sapere cosa è successo prima.
     diario: diario.stato(),
+    // Il grano antico (M7.18.70): se la leggenda è già stata raccontata, e se
+    // il grano è tornato. Un salvataggio di prima non ce l'ha, e si sente
+    // raccontare la leggenda caricandolo.
+    granoAntico: granoAntico.stato(),
     // Il tempo che ha fatto e che farà domani (M7.18.59): si tira a caso
     // giorno per giorno, quindi va scritto. Senza, si tira di nuovo.
     calendario: meteo.registroDelTempo(),
@@ -344,6 +349,7 @@ export function valido(stato) {
     v.every(k => typeof k === "string" && /^-?\d+,-?\d+$/.test(k)))) return false;
   if (!presente(stato, "campana", campana.statoValido)) return false;
   if (!presente(stato, "diario", diario.statoValido)) return false;
+  if (!presente(stato, "granoAntico", granoAntico.statoValido)) return false;
   if (!presente(stato, "calendario", meteo.registroValido)) return false;
   if (!presente(stato, "imparate", v => Array.isArray(v) && v.length <= 32 && v.every(ricette.imparataValida))) return false;
   if (!presente(stato, "avvistati", v => Array.isArray(v) && v.length <= 100000 &&
@@ -414,6 +420,7 @@ export function applica(stato) {
   ricette.ripristinaImparate(stato.imparate);
   campana.ripristina(stato.campana ?? null);
   diario.ripristina(stato.diario ?? []);
+  granoAntico.ripristina(stato.granoAntico ?? null);
   if (inventario.quante("piccone") > 0) ricette.impara("piccone");
 
   return {
