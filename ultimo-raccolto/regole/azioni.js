@@ -11,7 +11,7 @@ import * as tempo from "./tempo.js";
 import * as riposo from "./riposo.js";
 import * as bisogni from "./bisogni.js";
 import * as salute from "./salute.js";
-import { CATALOGO, ATTREZZI, raccoltaDi, colpiNecessari, dannoDi, portataDi, attrezzoServe } from "./oggetti.js";
+import { CATALOGO, ATTREZZI, raccoltaDi, colpiNecessari, dannoDi, portataDi, attrezzoServe, famigliaDi } from "./oggetti.js";
 import * as fauna from "./fauna.js";
 import * as infetti from "./infetti.js";
 import * as urti from "../entita/urti.js";
@@ -32,6 +32,7 @@ import * as esplorato from "./esplorato.js";
 import * as campana from "./campana.js";
 import * as sonno from "./sonno.js";
 import * as granoAntico from "./granoAntico.js";
+import * as fasce from "./fasce.js";
 
 const { TASSELLO } = schermo;
 
@@ -976,7 +977,7 @@ function voceDelCampo(oggetto) {
 // mani vuote resta quella di sempre, prima quello che sta sopra e poi le assi;
 // e il promemoria accanto allo zaino dice quale dei due gesti farà.
 function sollevaConLAscia(b, cosaInMano) {
-  return cosaInMano === "ascia" && b.oggetto !== OGGETTO.NESSUNO && mappa.pavimentoIn(b.tx, b.ty) !== null;
+  return famigliaDi(cosaInMano) === "ascia" && b.oggetto !== OGGETTO.NESSUNO && mappa.pavimentoIn(b.tx, b.ty) !== null;
 }
 
 export function smontaggioPossibile(eroe, cosaInMano = null) {
@@ -1168,12 +1169,16 @@ function resaDi(raccolta, tx, ty) {
   const coltivata = mappa.inselvatichitaNellOrto(tx, ty, mappa.oggettoDi(tx, ty));
   if (coltivata && stagioni.stagioneCorrente() === "inverno") return [{ cosa: "fibra", quante: 1 }];
   raccolta.resa.forEach((voce, i) => {
+    // Quello che dipende da quanto si è lontani da casa (M7.18.72): il ferro
+    // dei carri c'è solo dove nessuno è passato prima.
+    const quante = voce.perFascia ? voce.perFascia[fasce.diTassello(tx, ty)] : voce.quante;
+    if (!(quante > 0)) return;
     if (voce.probabilita !== undefined && !coltivata) {
       const soglia = stagioni.valoreStagionale(voce.probabilita);
       if (soglia <= 0) return;
       if (impronta(tx + i * 101, ty - i * 57, seme ^ 0x3c6ef372) > soglia) return;
     }
-    ottenuto.push({ cosa: voce.cosa, quante: voce.quante });
+    ottenuto.push({ cosa: voce.cosa, quante });
   });
   return ottenuto;
 }

@@ -12,6 +12,68 @@ L'indirizzo è `/ultimo-raccolto/` e non cambierà: rinominarlo romperebbe i
 collegamenti e le partite già salvate, che stanno nell'archivio del browser
 sotto quell'indirizzo.
 
+## M7.18.72 — il ferro, e le notizie in fila
+
+Lontano da casa le casse erano più ricche, ma di cose che si trovavano anche
+vicino: l'ascia del selvatico era la stessa ascia di pietra del primo giorno.
+Adesso **lontano c'è il ferro**, e il ferro **rifà i quattro attrezzi di
+pietra, meglio e per il doppio del tempo**.
+- **I rottami.** Solo lontano. Un carro rovesciato delle terre lontane,
+  smantellato, dà due rottami, i cerchioni delle ruote, e uno del selvatico
+  tre, oltre alla legna e alla fibra di sempre; quelli dei dintorni e della
+  valle li ha già spogliati chi è passato prima. Nelle case, una cassa su
+  quattro delle terre lontane ne ha uno o due, una su tre del selvatico da uno
+  a tre. Si aggiungono fuori dal sorteggio: ogni cassa ha il bottino di prima,
+  più i rottami in fondo. Non ricrescono.
+- **Si impara trovandolo.** Finché non si è preso il primo rottame gli
+  attrezzi di ferro nel pannello non ci sono. Il primo pezzo lo dice, «hai
+  trovato il ferro: al banco, col fuoco acceso, diventa attrezzi», e lo scrive
+  nel diario.
+- **Al banco, col fuoco acceso.** Le ricette di ferro vogliono il banco e un
+  fuoco acceso a due passi: il ferro si piega solo caldo, e le due legne del
+  costo sono quelle che lo scaldano. Nel pannello BANCO e FUOCO si accendono
+  ciascuno per conto suo; se mancano tutti e due, il rifiuto li dice tutti e
+  due.
+  - Ascia di ferro: 4 rottami, 2 legne, 1 ramo, 2 fibre.
+  - Lancia di ferro: 4 rottami, 2 legne, 2 rami, 3 fibre.
+  - Zappa di ferro: 3 rottami, 2 legne, 1 ramo, 2 fibre.
+  - Piccone di ferro: 6 rottami, 2 legne, 2 rami, 3 fibre, e solo dopo aver
+    visto il piccone nella cava.
+- **Cosa fanno meglio.** Durano il doppio: 120, 100, 80 e 100 usi. L'ascia
+  abbatte un albero, un carro o un tronco in un colpo e fa quattro di danno
+  (un bufalo cade in tre colpi invece di quattro). La lancia fa tre di danno:
+  un infetto cade in due colpi invece di tre, anche nel selvatico, sempre da
+  lontano. Il piccone spacca un muro in un colpo. La zappa zappa come prima, e
+  dura. L'ascia di ferro solleva il pavimento come quella di pietra. Con un
+  colpo invece di due e il doppio degli usi, un'ascia di ferro abbatte
+  centoventi alberi, una di pietra trenta.
+- **Si ripara col ferro**, al banco col fuoco: un rottame e una legna. La
+  pietra non lo aggiusta. Ogni riparazione toglie un pezzo di tenuta, come
+  per gli attrezzi di pietra.
+- **Come si vedono.** Hanno la sagoma di quelli di pietra, perché il mestiere
+  si riconosce prima del materiale, ma il ferro è azzurro dove la pietra è
+  bruna, e il filo è lucido, anche in mano. I rottami sono un arco di
+  cerchione e una barra, rossi di ruggine; l'angolo del conto resta vuoto.
+- **Misurato**, su tre valli, entro mille tasselli dalla fattoria: da 22 a 27
+  carri lontani, il più vicino fra 486 e 543 tasselli, per 56–67 rottami; e
+  circa 270 casse di case lontane, di cui 84–94 con dei rottami, per altri
+  146–155. Basta per tutti e quattro gli attrezzi e per molte riparazioni, ma
+  solo andandoselo a prendere.
+
+**Le notizie in fila.** Il mattino annunciava una notizia sola e contava le
+altre nella seconda riga, «e altre 2 notizie: N per il diario»: chi non apriva
+il diario non le leggeva mai.
+- Adesso **passano tutte, una dopo l'altra**: la più grave subito, le altre in
+  fila, ognuna quando lo schermo è libero e il mondo va. Dietro a un pannello
+  aperto non le leggerebbe nessuno, e aspettano. Il diario resta per
+  rileggerle.
+- Lo stremo, se arriva insieme alle notizie, passa davanti: fra un'ora si
+  sviene. La leggenda del grano, la canicola e «salvato all'alba» aspettano
+  che la fila sia passata.
+- Anche il ferro trovato si mette in fila: dal carro si legge prima «+3
+  rottami», poi cosa sono.
+- Una partita nuova, una ripresa e una morte svuotano la fila.
+
 ## M7.18.71 — i fuochi lontani
 
 Il grano antico è un obiettivo lungo; mancavano le ragioni brevi per
@@ -2948,7 +3010,7 @@ vede arrivare è una trappola.
 
 ## A che punto è
 
-È finita **M7.18.71**. Il ciclo di gioco è quello che il pilastro promette: **di
+È finita **M7.18.72**. Il ciclo di gioco è quello che il pilastro promette: **di
 giorno si raccoglie, di notte c'è qualcuno là fuori, l'anno gira che tu sia
 pronto o no — e si muore.** La valle però ti aspetta anche domani, ti aspetta
 anche dopo che sei morto, si rimette a posto da sola se le dai tempo, si sente,
@@ -3778,7 +3840,7 @@ unici (M7.18.56). Come sopra: appunti, non promesse.
   o la ghiacciaia, dove il cibo dura di più; le erbe medicinali.
 - **Esplorare.** Diari e mappe trovati nelle case; rottami e ferro per
   attrezzi migliori; la cronaca e le tombe dei superstiti che ti hanno
-  preceduto.
+  preceduto. Il ferro fatto in M7.18.72.
 
 ## Comandi
 

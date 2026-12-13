@@ -25,11 +25,17 @@ import * as bisogni from "./bisogni.js";
 // mezz'ora una decisione — dove lo metto — invece di una lista della spesa.
 
 import * as inventario from "./inventario.js";
+import { DI_FERRO } from "./oggetti.js";
 
 // Le ricette che si imparano trovando la cosa fatta (M7.18.56.1). È della
 // partita e non del superstite: come la mappa, passa a chi viene dopo, e si
 // salva.
-const IMPARABILI = new Set(["piccone"]);
+//
+// I rottami (M7.18.72) sono la seconda: non una ricetta ma un materiale, e
+// trovarne il primo pezzo apre gli attrezzi di ferro. Finché non se ne è visto
+// uno il pannello non li mostra, come il piccone prima della cava — sarebbero
+// quattro righe rosse di una cosa che non si sa dove cercare.
+const IMPARABILI = new Set(["piccone", "rottami"]);
 const imparate = new Set();
 
 // Restituisce se è una cosa nuova: il gioco lo annuncia una volta sola.
@@ -61,9 +67,24 @@ export function reimposta() {
   imparate.clear();
 }
 
+// Quello che una ricetta chiede di aver imparato: niente, una cosa, o più
+// d'una (il piccone di ferro vuole sia il piccone sia il ferro).
+function richiesteDi(ricetta) {
+  if (!ricetta.richiede) return [];
+  return Array.isArray(ricetta.richiede) ? ricetta.richiede : [ricetta.richiede];
+}
+
 // Quelle che il pannello mostra: tutte, meno quelle ancora da imparare.
 export function visibili() {
-  return RICETTE.filter((r) => !r.richiede || imparate.has(r.richiede));
+  return RICETTE.filter((r) => richiesteDi(r).every((cosa) => imparate.has(cosa)));
+}
+
+// Gli attrezzi di ferro (M7.18.72) vogliono il ferro, e il piccone di ferro
+// anche il piccone: rifare di ferro una cosa che non si è mai vista non si
+// può.
+function richiesteDelFerro(ferro) {
+  const pietra = Object.keys(DI_FERRO).find((cosa) => DI_FERRO[cosa] === ferro);
+  return IMPARABILI.has(pietra) ? ["rottami", pietra] : ["rottami"];
 }
 
 // L'ordine è quello in cui si incontrano: prima quello che si fa con le mani,
@@ -219,6 +240,14 @@ export const RICETTE = [
     produce: { cosa, quante: 1 },
     costo: [{ cosa: "pietra", quante: 1 }, { cosa: cosa === "canna" ? "filo" : "fibra", quante: 2 }],
   })),
+  // Il ferro si ripara come si fa: al banco col fuoco acceso, un rottame per
+  // rappezzare e una legna per scaldarlo. La pietra non lo aggiusta.
+  ...Object.values(DI_FERRO).map(cosa => ({
+    id: "ripara_" + cosa, ripara: cosa, banco: true, fuoco: true,
+    richiede: richiesteDelFerro(cosa),
+    produce: { cosa, quante: 1 },
+    costo: [{ cosa: "rottami", quante: 1 }, { cosa: "legna", quante: 1 }],
+  })),
   // Gli attrezzi passano di qui, ed è il cambiamento che si sente di più.
   // Prima l'ascia era la prima cosa che si faceva, in piedi in mezzo a un
   // prato; adesso è la seconda, e la prima è aver deciso dove stare.
@@ -315,6 +344,64 @@ export const RICETTE = [
       { cosa: "pietra", quante: 3 },
       { cosa: "ramo", quante: 2 },
       { cosa: "fibra", quante: 3 },
+    ],
+  },
+  // Il ferro (M7.18.72). Gli stessi quattro attrezzi, rifatti con quello che
+  // resta dei carri e delle case lontane: al banco, perché è un lavoro, e col
+  // fuoco acceso a due passi, perché il ferro si piega solo caldo — le due
+  // legne del costo sono quelle che lo scaldano. Costano più di quelli di
+  // pietra e il ferro non ricresce: è il premio di chi è andato lontano, e
+  // dura il doppio (vedi oggetti.js).
+  {
+    id: "ascia_ferro",
+    banco: true,
+    fuoco: true,
+    richiede: richiesteDelFerro("ascia_ferro"),
+    produce: { cosa: "ascia_ferro", quante: 1 },
+    costo: [
+      { cosa: "rottami", quante: 4 },
+      { cosa: "legna", quante: 2 },
+      { cosa: "ramo", quante: 1 },
+      { cosa: "fibra", quante: 2 },
+    ],
+  },
+  {
+    id: "lancia_ferro",
+    banco: true,
+    fuoco: true,
+    richiede: richiesteDelFerro("lancia_ferro"),
+    produce: { cosa: "lancia_ferro", quante: 1 },
+    costo: [
+      { cosa: "rottami", quante: 4 },
+      { cosa: "legna", quante: 2 },
+      { cosa: "ramo", quante: 2 },
+      { cosa: "fibra", quante: 3 },
+    ],
+  },
+  {
+    id: "piccone_ferro",
+    banco: true,
+    fuoco: true,
+    richiede: richiesteDelFerro("piccone_ferro"),
+    produce: { cosa: "piccone_ferro", quante: 1 },
+    costo: [
+      { cosa: "rottami", quante: 6 },
+      { cosa: "legna", quante: 2 },
+      { cosa: "ramo", quante: 2 },
+      { cosa: "fibra", quante: 3 },
+    ],
+  },
+  {
+    id: "zappa_ferro",
+    banco: true,
+    fuoco: true,
+    richiede: richiesteDelFerro("zappa_ferro"),
+    produce: { cosa: "zappa_ferro", quante: 1 },
+    costo: [
+      { cosa: "rottami", quante: 3 },
+      { cosa: "legna", quante: 2 },
+      { cosa: "ramo", quante: 1 },
+      { cosa: "fibra", quante: 2 },
     ],
   },
   // Il muro e la porta rispondono alla notte, che da M6 è pericolosa ovunque
