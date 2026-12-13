@@ -4904,7 +4904,8 @@ test('la canicola si annuncia il giorno prima, il giorno stesso e all’alba',()
   // Una volta al giorno e a schermo libero: la canicola è uno stato, e detta
   // a ogni fotogramma copriva per tutto il giorno ogni altra notizia.
   // Da M7.18.64 la frase sta nel diario, che compone le notizie del mattino.
-  assert.match(gioco,/const canicola = meteo\.evento\(\) === "canicola" && canicolaDetta !== tempo\.giornoCorrente\(\) && !messaggio && orto\.quante\(\) > 0;\s*if \(canicola\) canicolaDetta = tempo\.giornoCorrente\(\);/);
+  // Da M7.18.72 aspetta anche che la fila delle notizie sia passata.
+  assert.match(gioco,/const canicola = meteo\.evento\(\) === "canicola" && canicolaDetta !== tempo\.giornoCorrente\(\) && !messaggio && inFila\.length === 0\s*&& orto\.quante\(\) > 0;\s*if \(canicola\) canicolaDetta = tempo\.giornoCorrente\(\);/);
   assert.deepEqual(diario.notizie({},{canicola:true}),[{testo:'oggi canicola: chi non beve, secca',colore:'#e0704a'}]);
   // La previsione del giorno prima dice proprio canicola.
   const c=primaCanicola();
@@ -7026,14 +7027,17 @@ test('il diario tiene le ultime 40 voci con giorno e ora, e si salva',()=>{
   diario.scrivi('qualcosa');assert.ok(salvataggio.applica(vecchia));assert.equal(diario.quante(),0);
   assert.equal(salvataggio.applica({...partita,diario:[{giorno:'uno'}]}),null,'un diario storto fa rifiutare la partita');
 });
-test('N apre il diario dal gioco e dalla mappa, il mattino dice quante altre notizie ci sono, e i fatti importanti ci finiscono',()=>{
+test('N apre il diario dal gioco e dalla mappa, il mattino dice tutte le notizie in fila, e i fatti importanti ci finiscono',()=>{
   const comandiSorgente=readFileSync(new URL('../motore/comandi.js',import.meta.url),'utf8');
   assert.match(comandiSorgente,/KeyN: "diario"/);assert.match(comandiSorgente,/"avvicina", "diario",\n\];/);
   const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
   assert.match(gioco,/if \(comandi\.appenaPremuto\("diario"\) && !partitaAperta\) \{\s*diarioAperto = !diarioAperto;/);
   assert.match(gioco,/if \(diarioAperto\) hud\.disegnaDiario\(p, \{ voci: diario\.voci\(\), inizio: diarioInizio \}\);/);
   assert.match(gioco,/for \(const n of notizie\) diario\.scrivi\(n\.testo, n\.colore\);/);
-  assert.match(gioco,/altre \$\{altre\} notizie`\}: N per il diario`/);
+  // Da M7.18.72 le altre non si contano più nella seconda riga: passano
+  // in fila (vedi il collaudo delle notizie in fila).
+  assert.match(gioco,/const \[prima, \.\.\.altre\] = daDire;\s*annuncia\(prima\.testo, prima\.colore, prima\.sotto \?\? null\);\s*inFila\.push\(\.\.\.altre\);/);
+  assert.doesNotMatch(gioco,/: N per il diario`/);
   assert.match(gioco,/function muori\(causa\) \{\n  mortoDi = causa;\n  diario\.scrivi\(/);
   assert.match(gioco,/annuncia\("la ferita è sporca", "#9d7fb0"\); diario\.scrivi\(/);
   assert.match(gioco,/annuncia\("hanno sfondato", "#c0705f"\); diario\.scrivi\("hanno sfondato"/);
@@ -7337,7 +7341,8 @@ test('la leggenda, la scritta dei mulini del selvatico e la schermata del ritorn
     for(const ch of t.toUpperCase())assert.ok(ch===' '||GLIFI_TESTO[ch],`manca «${ch}» in ${t}`);
   // La leggenda si racconta una volta, a schermo libero; la schermata si apre
   // al ritorno, ferma il mondo e si chiude con la barra.
-  assert.match(gioco,/if \(iniziale === null && !mondoFermo\(\) && !messaggio && granoAntico\.daRaccontare\(\)\) \{\s*granoAntico\.racconta\(\);\s*diario\.scrivi\(granoAntico\.RACCONTO/);
+  // E, da M7.18.72, che la fila delle notizie sia passata.
+  assert.match(gioco,/if \(iniziale === null && !mondoFermo\(\) && !messaggio && inFila\.length === 0 && granoAntico\.daRaccontare\(\)\) \{\s*granoAntico\.racconta\(\);\s*diario\.scrivi\(granoAntico\.RACCONTO/);
   assert.match(gioco,/if \(esito\.granoAnticoTornato\) \{\s*granoAnticoAperto = true;/);
   assert.match(gioco,/if \(granoAnticoAperto\) \{\s*if \(comandi\.appenaPremuto\("usa"\) \|\| comandi\.appenaPremuto\("indietro"\)\) granoAnticoAperto = false;/);
   assert.match(gioco,/hud\.disegnaGranoAntico\(p, \{/);
@@ -7514,4 +7519,233 @@ test('il fuoco lontano non si accende sotto gli occhi: dove cadrebbe, se ci sei 
   const ora=bivacchi.attivo();
   assert.ok(!ora||ora.tx!==primo.tx||ora.ty!==primo.ty,'non lo stesso posto');
   if(ora)assert.ok(Math.hypot(ora.tx-(primo.tx+5),ora.ty-primo.ty)>=40,'se si accende, lontano da te');
+});
+
+// --- il ferro (M7.18.72) ---------------------------------------------------
+
+// Un tassello asciutto lungo il cerchio a "d" tasselli dalla fattoria, con un
+// vicino asciutto a destra: dove mettere un carro e il superstite davanti.
+function asciuttoA(d) {
+  const c=fasce.centro();
+  for(let i=0;i<720;i++){
+    const a=i/720*Math.PI*2,x=Math.round(c.tx+Math.cos(a)*d),y=Math.round(c.ty+Math.sin(a)*d);
+    const ok=(t)=>t!==TERRENO.ACQUA&&t!==TERRENO.ACQUA_BASSA&&t!==TERRENO.GHIACCIO;
+    if(ok(mappa.terrenoDi(x,y))&&ok(mappa.terrenoDi(x+1,y))&&fasce.diTassello(x,y)===fasce.diTassello(x+1,y))return {x,y};
+  }
+  assert.fail('nessun tassello asciutto a '+d);
+}
+test('il ferro: i rottami e quattro attrezzi con la sagoma di quelli di pietra, lo stesso mestiere e il doppio della durata',async()=>{
+  const {DI_FERRO,famigliaDi}=await import('../regole/oggetti.js');
+  const impugnati=await import('../arte/sprite-impugnati.js');
+  assert.deepEqual(Object.keys(DI_FERRO).sort(),['ascia','lancia','piccone','zappa']);
+  const r=CATALOGO.rottami;
+  assert.equal(r.nome,'Rottami');assert.equal(r.pila,20);assert.equal(r.durata,undefined,'un materiale, non un attrezzo');
+  for(const [pietra,ferro] of Object.entries(DI_FERRO)){
+    const p=CATALOGO[pietra],f=CATALOGO[ferro];
+    assert.equal(f.nome,p.nome+' di ferro');assert.equal(f.pila,1);
+    assert.equal(f.durata,2*p.durata,ferro+' dura il doppio');
+    assert.deepEqual(f.serve,p.serve,ferro+' fa lo stesso mestiere');
+    assert.equal(famigliaDi(ferro),pietra);assert.equal(famigliaDi(pietra),pietra);
+    // In mano: stesso nome della cosa, stessa misura e stesso aggancio della pietra.
+    assert.equal(f.impugnato.nome,ferro);assert.equal(f.impugnato.scartoY,p.impugnato.scartoY);
+    assert.equal(f.impugnato.righe,impugnati[ferro.toUpperCase()]);
+    assert.equal(f.impugnato.righe.length,p.impugnato.righe.length);
+    assert.ok(f.impugnato.righe.every(riga=>riga.length===p.impugnato.righe[0].length));
+    assert.notDeepEqual(f.impugnato.righe,p.impugnato.righe);
+    assert.notDeepEqual(f.icona,p.icona,'si distingue nello zaino');
+  }
+  assert.equal(famigliaDi('torcia'),'torcia');assert.equal(famigliaDi(null),null);
+  // Le icone sono dodici per dodici, con colori della tavolozza, e il ferro
+  // ha il filo lucido che la pietra non ha.
+  for(const cosa of ['rottami',...Object.values(DI_FERRO)]){
+    const icona=CATALOGO[cosa].icona;
+    assert.equal(icona.length,12);assert.ok(icona.every(riga=>riga.length===12),cosa);
+    for(const c of icona.join(''))assert.ok(c==='.'||TAVOLOZZA[c],cosa+': '+c);
+    assert.ok(decodifica(icona,TAVOLOZZA).pixel.some(v=>v>0));
+    assert.ok(usoDi(cosa),cosa+' ha la sua riga');
+  }
+  for(const ferro of Object.values(DI_FERRO))assert.ok(CATALOGO[ferro].icona.join('').includes('B'),ferro);
+  // La ruggine è quello che distingue i rottami da un sasso, e l'angolo del
+  // conto resta vuoto: con la barra lunga il 3 si leggeva 9.
+  assert.ok(CATALOGO.rottami.icona.join('').includes('l'));
+  for(const riga of CATALOGO.rottami.icona.slice(7))assert.equal(riga.slice(5),'.......');
+});
+test('il ferro lavora meglio: albero, carro e muro in un colpo, quattro di danno all’ascia e tre alla lancia, e l’ascia di ferro solleva le assi',async()=>{
+  const {colpiNecessari,dannoDi,portataDi}=await import('../regole/oggetti.js');
+  for(const o of [OGGETTO.ALBERO,OGGETTO.CARRO,OGGETTO.TRONCO])assert.equal(colpiNecessari(o,'ascia_ferro'),1);
+  assert.equal(colpiNecessari(OGGETTO.ALBERO,'ascia'),2,'la pietra resta a due');
+  for(const o of [OGGETTO.SASSO,OGGETTO.MURO,OGGETTO.MURO_ROTTO,OGGETTO.PARETE_CAVA])assert.equal(colpiNecessari(o,'piccone_ferro'),1);
+  assert.equal(colpiNecessari(OGGETTO.MURO,'piccone'),2);
+  assert.equal(dannoDi('ascia_ferro'),4);assert.equal(dannoDi('lancia_ferro'),3);assert.equal(dannoDi('piccone_ferro'),dannoDi('piccone'));
+  assert.equal(portataDi('lancia_ferro'),portataDi('lancia'),'arriva lontano come quella di pietra');
+  // Un infetto cade in due colpi di lancia di ferro, anche nel selvatico; con
+  // quella di pietra ne servono tre.
+  const colpi=(arma,vita)=>{let n=0;const e={vita,px:0,py:0};do{infetti.colpisci(e,dannoDi(arma));n++;}while(e.vita>0);return n;};
+  for(const vita of [infettoEntita.VITA,infettoEntita.VITA+1]){
+    assert.equal(colpi('lancia_ferro',vita),2,'vita '+vita);assert.equal(colpi('lancia',vita),3);
+  }
+  // Davvero, dal tasto: l'albero cade al primo colpo e l'ascia perde un uso.
+  modifiche.imposta(tx+1,ty,{oggetto:OGGETTO.ALBERO});
+  inventario.aggiungi('ascia_ferro',1);
+  assert.equal(azioni.agisci(eroe,'ascia_ferro').tipo,'raccolto');
+  assert.equal(inventario.attrezzo('ascia_ferro').usi,119);
+  // Il muro al primo colpo di piccone di ferro.
+  modifiche.imposta(tx+1,ty,{oggetto:OGGETTO.MURO});
+  inventario.aggiungi('piccone_ferro',1);
+  azioni.agisci(eroe,'piccone_ferro');
+  assert.notEqual(mappa.oggettoDi(tx+1,ty),OGGETTO.MURO,'il muro è giù');
+  // E la zappa di ferro zappa, e ci mette un uso come quella di pietra.
+  inventario.aggiungi('zappa_ferro',1);
+  const zappa=inventario.contenuto().findIndex(c=>c?.cosa==='zappa_ferro');
+  let davanti=null;
+  for(let y=ty-20;y<=ty+20&&!davanti;y++)for(let x=tx-20;x<=tx+20;x++) {
+    modifiche.imposta(x,y,{oggetto:OGGETTO.NESSUNO});
+    const e={...pos(x-1,y),guarda:'destra'};
+    if(azioni.azionePossibile(e,'zappa_ferro',zappa)?.tipo==='zappa'){davanti=e;break;}
+  }
+  assert.ok(davanti,'un tassello da zappare');
+  assert.equal(azioni.agisci(davanti,'zappa_ferro',zappa).tipo,'zappa');
+  assert.equal(inventario.attrezzo('zappa_ferro').usi,79);
+  for(let y=ty-20;y<=ty+20;y++)for(let x=tx-20;x<=tx+20;x++)modifiche.imposta(x,y,{oggetto:OGGETTO.NESSUNO});
+  // Le assi sotto una cassa piena si sollevano anche con l'ascia di ferro.
+  stanza();
+  modifiche.imposta(tx+1,ty,{oggetto:OGGETTO.CASSA,pavimento:'legno'});
+  contenitori.scrivi(tx+1,ty,[{cosa:'legna',quantita:5}]);
+  assert.equal(azioni.smontaggioPossibile(eroe,'ascia_ferro').verbo,'Solleva il pavimento');
+  assert.equal(azioni.smontaggioPossibile(eroe,'lancia_ferro').impedito,'prima svuotala','la lancia non fa leva');
+});
+test('i rottami dei carri: due nelle terre lontane, tre nel selvatico, niente nei dintorni e nella valle',()=>{
+  const voce=RACCOLTA[OGGETTO.CARRO].resa.find(v=>v.cosa==='rottami');
+  assert.deepEqual(voce.perFascia,[0,0,2,3]);
+  for(const [d,attesi] of [[100,0],[300,0],[600,2],[900,3]]){
+    reset();
+    const p=asciuttoA(d);
+    assert.equal(fasce.diTassello(p.x+1,p.y),[100,300,600,900].indexOf(d));
+    modifiche.imposta(p.x,p.y,{oggetto:OGGETTO.NESSUNO});modifiche.imposta(p.x+1,p.y,{oggetto:OGGETTO.CARRO});
+    eroe={...pos(p.x,p.y),guarda:'destra'};
+    inventario.aggiungi('ascia_ferro',1);
+    const esito=azioni.agisci(eroe,'ascia_ferro');
+    assert.equal(esito.tipo,'raccolto','un colpo d’ascia di ferro');
+    assert.equal(inventario.quante('rottami'),attesi,'a '+d+' tasselli');
+    assert.equal(inventario.quante('legna'),3);assert.equal(inventario.quante('fibra'),2);
+    assert.deepEqual(esito.ottenuto.map(v=>v.cosa),attesi?['legna','fibra','rottami']:['legna','fibra']);
+  }
+});
+test('nelle case lontane una cassa su quattro ha dei rottami, nel selvatico una su tre; vicino mai, e vanno in fondo alla cassa',()=>{
+  const c=fasce.centro(),N=600;
+  const misura=(d)=>{
+    let con=0;
+    for(let i=0;i<N;i++){
+      const a=i/N*Math.PI*2,x=Math.round(c.tx+Math.cos(a)*d),y=Math.round(c.ty+Math.sin(a)*d);
+      const fila=contenitori.bottinoDi(x,y).filter(Boolean),f=fasce.diTassello(x,y);
+      const atteso=mappa.luogoIn(x,y)?0:contenitori.rottamiDiCasa(x,y,f);
+      const pila=fila.find(v=>v.cosa==='rottami');
+      assert.equal(pila?.quantita??0,atteso,`${x},${y}`);
+      if(pila){con++;assert.equal(fila.at(-1).cosa,'rottami','dopo il resto della cassa');}
+    }
+    return con/N;
+  };
+  assert.equal(misura(100),0,'i dintorni sono già stati spogliati');
+  assert.equal(misura(300),0,'e la valle');
+  const lontane=misura(600),selvatico=misura(900);
+  assert.ok(lontane>=0.19&&lontane<=0.31,`terre lontane ${lontane}`);
+  assert.ok(selvatico>=0.27&&selvatico<=0.40,`selvatico ${selvatico}`);
+  // Le quantità: una o due nelle terre lontane, da una a tre nel selvatico.
+  const viste={2:new Set(),3:new Set()};
+  for(let i=0;i<3000;i++)for(const f of [2,3]){const n=contenitori.rottamiDiCasa(i,7*i,f);if(n)viste[f].add(n);}
+  assert.deepEqual([...viste[2]].sort(),[1,2]);assert.deepEqual([...viste[3]].sort(),[1,2,3]);
+  for(const f of [0,1])assert.equal(contenitori.rottamiDiCasa(5,5,f),0);
+  // Le casse dei luoghi e dei luoghi unici no: hanno il loro bottino.
+  for(const l of LUOGHI){const r=trovaLuogo(l.id),p=segnoNelLuogo(r,'c');
+    assert.ok(!contenitori.bottinoDi(p.tx,p.ty).some(v=>v?.cosa==='rottami'),l.id);}
+});
+test('il ferro si impara trovandolo: prima le ricette non ci sono, poi vogliono banco e fuoco; il piccone di ferro vuole anche il piccone',async()=>{
+  const {DI_FERRO}=await import('../regole/oggetti.js');
+  const DEL_FERRO=Object.values(DI_FERRO).flatMap(f=>[f,'ripara_'+f]);
+  const ids=()=>ricette.visibili().map(r=>r.id);
+  assert.ok(DEL_FERRO.every(id=>!ids().includes(id)),'prima di averlo visto non c’è');
+  assert.equal(ricette.imparataValida('rottami'),true);
+  assert.equal(ricette.impara('rottami'),true);assert.equal(ricette.impara('rottami'),false,'si annuncia una volta');
+  for(const f of ['ascia_ferro','lancia_ferro','zappa_ferro'])assert.ok(ids().includes(f)&&ids().includes('ripara_'+f),f);
+  assert.ok(!ids().includes('piccone_ferro')&&!ids().includes('ripara_piccone_ferro'),'non senza aver visto il piccone');
+  ricette.impara('piccone');
+  assert.ok(ids().includes('piccone_ferro')&&ids().includes('ripara_piccone_ferro'));
+  const ricetta=(id)=>ricette.RICETTE.find(r=>r.id===id);
+  for(const id of DEL_FERRO){
+    const r=ricetta(id);assert.ok(r.banco&&r.fuoco,id+' vuole banco e fuoco');
+    assert.ok(r.costo.some(v=>v.cosa==='rottami')&&r.costo.some(v=>v.cosa==='legna'),id+': ferro e legna per scaldarlo');
+    assert.ok(!r.costo.some(v=>v.cosa==='pietra'),id+': la pietra non lo aggiusta');
+  }
+  assert.deepEqual(ricetta('piccone_ferro').costo.map(v=>[v.cosa,v.quante]),[['rottami',6],['legna',2],['ramo',2],['fibra',3]]);
+  assert.deepEqual(ricetta('ripara_ascia_ferro').costo.map(v=>[v.cosa,v.quante]),[['rottami',1],['legna',1]]);
+  // Il banco prima del fuoco, e ognuno detto per sé.
+  const ascia=ricetta('ascia_ferro');
+  assert.equal(ricette.fai(ascia,false,false).perche,'banco');
+  assert.equal(ricette.fai(ascia,false,true).perche,'banco');
+  assert.equal(ricette.fai(ascia,true,false).perche,'fuoco');
+  assert.equal(ricette.fai(ascia,true,true).perche,'materiali');
+  inventario.aggiungi('rottami',5);inventario.aggiungi('legna',3);inventario.aggiungi('ramo',1);inventario.aggiungi('fibra',2);
+  assert.equal(ricette.fai(ascia,true,true).fatto,true);
+  assert.equal(inventario.attrezzo('ascia_ferro').usi,120,'nuova, e il doppio di quella di pietra');
+  assert.equal(inventario.quante('rottami'),1);assert.equal(inventario.quante('legna'),1);
+  // Si ripara col ferro e col fuoco: un rottame e una legna.
+  inventario.attrezzo('ascia_ferro').usi=10;
+  assert.equal(ricette.fai(ricetta('ripara_ascia_ferro'),true,false).perche,'fuoco');
+  const riparata=ricette.fai(ricetta('ripara_ascia_ferro'),true,true);
+  assert.equal(riparata.fatto,true);assert.equal(riparata.massimo,108);
+  assert.equal(inventario.quante('rottami'),0);assert.equal(inventario.quante('legna'),0);
+  // Il ferro imparato si salva e torna.
+  const stato=salvataggio.istantanea(eroe,0);
+  assert.ok(stato.imparate.includes('rottami'));assert.equal(salvataggio.valido(stato),true);
+  ricette.reimposta();assert.ok(salvataggio.applica(stato));assert.equal(ricette.sa('rottami'),true);
+  assert.equal(salvataggio.valido({...stato,imparate:['ferro']}),false,'solo quello che si può imparare');
+});
+test('il pannello dice BANCO e FUOCO ciascuno per conto suo, e il gioco dice cosa manca',async()=>{
+  const hud=await import('../interfaccia/hud.js');
+  const r=(banco,fuoco)=>({banco,fuoco});
+  assert.deepEqual(hud.etichetteDi(r(true,true),true,false),[{eti:'FUOCO',qui:false},{eti:'BANCO',qui:true}]);
+  assert.deepEqual(hud.etichetteDi(r(true,true),false,true),[{eti:'FUOCO',qui:true},{eti:'BANCO',qui:false}]);
+  assert.deepEqual(hud.etichetteDi(r(true,false),true,false),[{eti:'BANCO',qui:true}],'il banco solo resta dov’era');
+  assert.deepEqual(hud.etichetteDi(r(false,true),false,false),[{eti:'FUOCO',qui:false}]);
+  assert.deepEqual(hud.etichetteDi(r(false,false),true,true),[]);
+  // Le righe del ferro stanno nel pannello: nome a sinistra, etichette a destra, costo sotto.
+  ricette.impara('rottami');ricette.impara('piccone');
+  for(const ricetta of ricette.visibili().filter(v=>v.banco&&v.fuoco)){
+    const nome=((ricetta.ripara?'Ripara ':'')+CATALOGO[ricetta.produce.cosa].nome).toUpperCase();
+    const etichette=testo.larghezza('BANCO')+4+testo.larghezza('FUOCO');
+    assert.ok(20+testo.larghezza(nome)+6<=196-7-etichette,nome);
+    const costo=ricetta.costo.map(v=>`${v.quante}/${v.quante} ${CATALOGO[v.cosa].nome.toUpperCase()}`);
+    assert.ok(20+costo.reduce((s,p)=>s+testo.larghezza(p)+5,-5)<=196-4,costo.join(' '));
+  }
+  const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
+  assert.match(gioco,/annuncia\(ricetta\.fuoco && !alFuoco \? "questo vuole un banco e un fuoco acceso vicino" : "questo vuole un banco da lavoro"/);
+});
+test('le notizie in fila: il mattino le dice tutte, una dopo l’altra, a schermo libero e a mondo in moto; il ferro trovato si dice dopo il raccolto',()=>{
+  const gioco=readFileSync(new URL('../gioco.js',import.meta.url),'utf8');
+  assert.match(gioco,/\nconst inFila = \[\];\n/);
+  // La prossima passa solo a schermo libero e a mondo in moto.
+  assert.match(gioco,/if \(inFila\.length > 0 && !messaggio && !mondoFermo\(\)\) \{\s*const notizia = inFila\.shift\(\);\s*annuncia\(notizia\.testo, notizia\.colore, notizia\.sotto \?\? null\);/);
+  // Lo stremo davanti, le notizie dietro di lui.
+  assert.match(gioco,/const daDire = \[\.\.\.\(stremo \? \[\{ testo: AVVISI_BISOGNI\.stanchezza, colore: "#c0705f" \}\] : \[\]\), \.\.\.notizie\];/);
+  // Quello che aspetta lo schermo libero aspetta anche la fila.
+  assert.match(gioco,/else if \(!messaggio && inFila\.length === 0\) annuncia\("salvato all'alba"/);
+  // Una partita nuova, una ripresa e una morte svuotano la fila.
+  assert.match(gioco,/function muori\(causa\) \{[\s\S]{0,400}?messaggio = null;\n  inFila\.length = 0;/);
+  assert.match(gioco,/function avviaNuovaPartita\(giorno\) \{[\s\S]{0,300}?inFila\.length = 0;/);
+  assert.match(gioco,/function riprendi\(ripreso\) \{[\s\S]{0,900}?inFila\.length = 0;/);
+  // Il ferro trovato si mette in fila dietro al raccolto, e va nel diario.
+  assert.match(gioco,/if \(iniziale === null && mortoDi === null && inventario\.quante\("rottami"\) > 0 && impara\("rottami"\)\) \{\s*const scoperta = scopertaDi\("rottami"\);\s*diario\.scrivi\([^;]*\);\s*inFila\.push\(scoperta\);/);
+  // Dalla cassa si dice subito, con la sua frase.
+  assert.match(gioco,/if \(esito\.imparato\) \{\s*const scoperta = scopertaDi\(esito\.imparato\);\s*annuncia\(scoperta\.testo, scoperta\.colore, scoperta\.sotto\);/);
+  assert.match(gioco,/if \(cosa === "rottami"\) \{\s*return \{ testo: "hai trovato il ferro", colore: "#f0c95a", sotto: "al banco, col fuoco acceso, diventa attrezzi",/);
+  // Nel diario in una riga sola, che sta nel pannello (300 pixel, 52 di
+  // margini e giorno): più lunga verrebbe accorciata con i puntini.
+  const nelDiario=gioco.match(/diario: "(hai trovato il ferro[^"]*)"/)[1];
+  assert.ok(testo.larghezza(nelDiario.toUpperCase())<=300-52,nelDiario);
+  assert.match(gioco,/diario: `hai imparato a fare: \$\{nomeDi\(cosa\)\}, al banco`/);
+  // E le scritte stanno fra il bordo e l'ora, coi caratteri che il font ha.
+  for(const riga of ['HAI TROVATO IL FERRO','AL BANCO, COL FUOCO ACCESO, DIVENTA ATTREZZI','QUESTO VUOLE UN BANCO E UN FUOCO ACCESO VICINO']){
+    assert.ok(testo.larghezza(riga)<=186,riga);
+    for(const c of riga)assert.ok(c===' '||GLIFI_TESTO[c],c);
+  }
 });

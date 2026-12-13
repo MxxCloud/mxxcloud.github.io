@@ -535,6 +535,19 @@ const GRIGIO_ISCRIZIONE = "#b8b2a2";
 // finestra che scorre e un cursore, il tetto non c'è più.
 const RICETTE_VISIBILI = 7;
 
+// Le etichette a destra di una ricetta: quello che vuole, e se lì c'è. Da
+// destra a sinistra, nell'ordine in cui si disegnano — il fuoco sul bordo,
+// il banco accanto — così una ricetta del solo banco ha BANCO dove l'ha
+// sempre avuto. Il ferro (M7.18.72) vuole tutte e due le cose, e ognuna dice
+// per conto suo se c'è: con BANCO acceso e FUOCO rosso si va ad accendere il
+// fuoco, non a cercare un altro banco.
+const SPAZIO_ETICHETTE = 4;
+export function etichetteDi(ricetta, alBanco, alFuoco) {
+  return [[ricetta.fuoco, alFuoco, "FUOCO"], [ricetta.banco, alBanco, "BANCO"]]
+    .filter(([serve]) => serve)
+    .map(([, qui, eti]) => ({ eti, qui: Boolean(qui) }));
+}
+
 export function disegnaRicette(p, { scelta, alBanco, alFuoco = false }) {
   // Solo quelle che si sanno fare (M7.18.56.1).
   const elenco = visibili();
@@ -607,9 +620,11 @@ export function disegnaRicette(p, { scelta, alBanco, alFuoco = false }) {
     // apre il pannello in mezzo a un prato deve poter vedere che esistono e
     // cosa gli manca, che è il solo modo di imparare il sistema senza che
     // nessuno glielo spieghi.
-    if (ricetta.banco || ricetta.fuoco) {
-      const eti = ricetta.banco ? "BANCO" : "FUOCO";
-      testo.disegna(p, eti, x + larghezza - 7 - testo.larghezza(eti), ry, manca ? ROSSO : BORDO_SCELTO);
+    let ex = x + larghezza - 7;
+    for (const { eti, qui } of etichetteDi(ricetta, alBanco, alFuoco)) {
+      ex -= testo.larghezza(eti);
+      testo.disegna(p, eti, ex, ry, qui ? BORDO_SCELTO : ROSSO);
+      ex -= SPAZIO_ETICHETTE;
     }
 
     // Il costo dice quanto hai e quanto serve, non solo quanto serve: senza,

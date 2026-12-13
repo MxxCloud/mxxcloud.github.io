@@ -63,7 +63,7 @@ import {
 } from "./arte/voci.js";
 import * as inventario from "./regole/inventario.js";
 import * as azioni from "./regole/azioni.js";
-import { fai, visibili as ricetteVisibili } from "./regole/ricette.js";
+import { fai, impara, visibili as ricetteVisibili } from "./regole/ricette.js";
 import { nomeDi, CATALOGO } from "./regole/oggetti.js";
 import * as hud from "./interfaccia/hud.js";
 import * as minimappa from "./interfaccia/minimappa.js";
@@ -81,7 +81,7 @@ const { TASSELLO } = schermo;
 // a rispondere alla domanda "sto giocando l'ultima versione?", che senza un
 // numero a schermo non ha risposta: una copia vecchia rimasta nella cache del
 // browser è identica a un aggiornamento mai pubblicato.
-const VERSIONE = "M7.18.71";
+const VERSIONE = "M7.18.72";
 
 // Il numero però sta in questo file soltanto, e da solo non bastava: in
 // M7.15.7 lo schermo diceva la versione nuova mentre mondo/mappa.js arrivava
@@ -139,6 +139,12 @@ let alFuoco = false;
 let azioneCorrente = null;
 let smontaggioCorrente = null;
 let messaggio = null;
+// Le notizie in fila (M7.18.72): quelle che aspettano lo schermo libero per
+// essere dette, una alla volta. Fino a qui la mattina se ne annunciava una e
+// le altre si contavano — "e altre due notizie: N per il diario" — e chi non
+// apriva il diario non le leggeva mai. Adesso passano tutte, una dopo
+// l'altra; il diario resta per rileggerle.
+const inFila = [];
 // Il cartellino sopra lo zaino (M7.18.69): cosa si ha in mano e a cosa
 // serve, per qualche secondo dopo averla scelta.
 let cartellino = null;
@@ -231,6 +237,20 @@ function annuncia(testo, colore, sotto = null) {
   messaggio = { testo: testo.toUpperCase(), colore, vita: 1, sotto: sotto?.toUpperCase() ?? null, durata: sotto ? 6 : 2.2 };
 }
 
+// Quello che si dice imparando una cosa. Il piccone (M7.18.56.1) si impara
+// vedendolo fatto; il ferro (M7.18.72) trovandone il primo pezzo, e non è una
+// ricetta ma quattro, quindi lo si dice per quello che apre. Va anche nel
+// diario, in una riga sola: è una regola nuova, e una regola si deve poter
+// ritrovare.
+function scopertaDi(cosa) {
+  if (cosa === "rottami") {
+    return { testo: "hai trovato il ferro", colore: "#f0c95a", sotto: "al banco, col fuoco acceso, diventa attrezzi",
+      diario: "hai trovato il ferro: al banco, col fuoco acceso, diventa attrezzi" };
+  }
+  return { testo: `hai imparato a fare: ${nomeDi(cosa)}`, colore: "#f0c95a", sotto: "si costruisce al banco",
+    diario: `hai imparato a fare: ${nomeDi(cosa)}, al banco` };
+}
+
 // Chiudere la schermata iniziale accende anche il suono.
 //
 // Un browser non fa partire l'audio finché chi guarda non ha toccato niente, e
@@ -275,6 +295,8 @@ function avviaNuovaPartita(giorno) {
   // Il tempo di una partita nuova non è ancora successo (M7.18.59): quello
   // tirato mentre il titolo era aperto non conta.
   meteo.dimenticaIlTempo();
+  // Né notizie in fila (M7.18.72): erano di quella di prima.
+  inFila.length = 0;
   // E il diario è di un'altra valle (M7.18.64), come la leggenda del grano
   // antico (M7.18.70), che a una partita nuova va raccontata da capo.
   diario.reimposta();
@@ -316,6 +338,7 @@ function muori(causa) {
   // Niente messaggio di passaggio: ce n'è una schermata intera che lo dice, e
   // un messaggio che svanisce dietro di essa sarebbe rumore.
   messaggio = null;
+  inFila.length = 0;
   ricetteAperte = false;
   comandiAperti = false;
   diarioAperto = false;
@@ -654,6 +677,8 @@ function riprendi(ripreso) {
   riparo.reimposta();
   luogoAttuale = null;
   fasciaAttuale = null;
+  // Le notizie in fila erano della partita che si lascia (M7.18.72).
+  inFila.length = 0;
   entita.svuota();
   eroe = entita.aggiungi(giocatore.crea(ripreso.eroe.px, ripreso.eroe.py));
   eroe.guarda = ripreso.eroe.guarda ?? "giu";
@@ -860,7 +885,11 @@ function leggiLeRicette() {
     const quanto = ricetta.ripara ? ` (tiene ${esito.massimo})` : "";
     annuncia(`${ricetta.ripara ? "riparato" : "fatto"}: ${nomeDi(ricetta.produce.cosa)}${quanto}`, "#9ec97e");
   }
-  else if (esito.perche === "banco") annuncia("questo vuole un banco da lavoro", "#c9b189");
+  else if (esito.perche === "banco") {
+    // Il ferro (M7.18.72) vuole anche il fuoco: se mancano tutti e due si
+    // dicono tutti e due, così non si torna al banco per sentirsi dire l'altro.
+    annuncia(ricetta.fuoco && !alFuoco ? "questo vuole un banco e un fuoco acceso vicino" : "questo vuole un banco da lavoro", "#c9b189");
+  }
   else if (esito.perche === "fuoco") annuncia("questo vuole un fuoco acceso vicino", "#c9b189");
   else if (esito.perche === "integro") annuncia("nessun attrezzo da riparare di questo tipo", "#c9b189");
   else if (esito.perche === "consumato") annuncia("troppo consumato: va rifatto", "#c0705f");
@@ -956,7 +985,11 @@ function leggiLaCassa() {
     return;
   }
   suono.suona(versoLaCassa ? POSA : PRESO);
-  if (esito.imparato) annuncia(`hai imparato a fare: ${nomeDi(esito.imparato)}`, "#f0c95a", "si costruisce al banco");
+  if (esito.imparato) {
+    const scoperta = scopertaDi(esito.imparato);
+    annuncia(scoperta.testo, scoperta.colore, scoperta.sotto);
+    diario.scrivi(scoperta.diario, scoperta.colore);
+  }
 }
 
 // --- la schermata iniziale -------------------------------------------------
@@ -1720,10 +1753,28 @@ function aggiorna(passo) {
     if (messaggio.vita <= 0) messaggio = null;
   }
 
+  // Il ferro si impara avendolo nello zaino la prima volta (M7.18.72), da
+  // qualunque parte arrivi: un carro, una cassa, un mucchio lasciato per
+  // terra. Dalla cassa lo dice già lo spostamento (vedi sopra); qui si
+  // prendono tutti gli altri, e la notizia si mette in fila dietro a quella
+  // del raccolto invece di cancellarla — "+2 rottami" prima, poi cosa sono.
+  if (iniziale === null && mortoDi === null && inventario.quante("rottami") > 0 && impara("rottami")) {
+    const scoperta = scopertaDi("rottami");
+    diario.scrivi(scoperta.diario, scoperta.colore);
+    inFila.push(scoperta);
+  }
+
+  // La prossima notizia in fila (M7.18.72), quando lo schermo è libero e il
+  // mondo va: dietro a un pannello aperto non la leggerebbe nessuno.
+  if (inFila.length > 0 && !messaggio && !mondoFermo()) {
+    const notizia = inFila.shift();
+    annuncia(notizia.testo, notizia.colore, notizia.sotto ?? null);
+  }
+
   // La leggenda del grano antico (M7.18.70), una volta per partita: a una
   // partita nuova, e a una salvata prima che il grano esistesse. Aspetta lo
   // schermo libero, come la canicola: arriva dopo quello che c'era da dire.
-  if (iniziale === null && !mondoFermo() && !messaggio && granoAntico.daRaccontare()) {
+  if (iniziale === null && !mondoFermo() && !messaggio && inFila.length === 0 && granoAntico.daRaccontare()) {
     granoAntico.racconta();
     diario.scrivi(granoAntico.RACCONTO, "#f0c95a");
     annuncia(granoAntico.ANNUNCIO.testo, "#f0c95a", granoAntico.ANNUNCIO.sotto);
@@ -1746,16 +1797,19 @@ function aggiorna(passo) {
   const arrivata = vestiLaValle();
 
   // Le notizie (M7.18.64): tutte, e non più una sola. La più grave si
-  // annuncia, come prima; le altre si contano nella seconda riga, e vanno
-  // tutte nel diario (vedi diario.js, dove sta la catena con il suo ordine).
+  // annuncia subito; da M7.18.72 le altre si mettono in fila e passano una
+  // dopo l'altra, invece di contarsi nella seconda riga. Vanno tutte nel
+  // diario (vedi diario.js, dove sta la catena con il suo ordine).
   //
   // Il risveglio di soprassalto in cima, perché è un pericolo adesso. Il
   // resoconto del sonno in fondo: se nella notte è successo qualcosa, si
   // vede quello, e "dormito otto ore" aspetta nel diario.
   //
   // La canicola (M7.18.42) una volta al giorno, e solo a schermo libero: se
-  // c'è già un messaggio, aspetta che sia letto invece di cancellarlo.
-  const canicola = meteo.evento() === "canicola" && canicolaDetta !== tempo.giornoCorrente() && !messaggio && orto.quante() > 0;
+  // c'è già un messaggio, o una fila, aspetta che sia letto invece di
+  // cancellarlo.
+  const canicola = meteo.evento() === "canicola" && canicolaDetta !== tempo.giornoCorrente() && !messaggio && inFila.length === 0
+    && orto.quante() > 0;
   if (canicola) canicolaDetta = tempo.giornoCorrente();
   const notizie = [
     ...(avvisoRisveglio?.urgente ? [avvisoRisveglio] : []),
@@ -1766,18 +1820,17 @@ function aggiorna(passo) {
   ];
   avvisoRisveglio = null;
   for (const n of notizie) diario.scrivi(n.testo, n.colore);
-  if (notizie.length > 0) {
-    const [prima] = notizie;
-    const altre = notizie.length - 1;
-    annuncia(prima.testo, prima.colore,
-      prima.sotto ?? (altre > 0 ? `e ${altre === 1 ? "un'altra notizia" : `altre ${altre} notizie`}: N per il diario` : null));
-  }
 
-  // Lo stremo dopo le notizie, perché non deve essere coperto: fra un'ora
-  // si sviene, ed è la cosa da sapere adesso.
-  if (staminaIniziale > 0 && bisogni.livello("stanchezza") === 0 && !salute.eMorto()) {
-    annuncia(AVVISI_BISOGNI.stanchezza, "#c0705f");
-    diario.scrivi(AVVISI_BISOGNI.stanchezza, "#c0705f");
+  // Lo stremo davanti alle notizie, perché non deve essere coperto: fra
+  // un'ora si sviene, ed è la cosa da sapere adesso. Le notizie aspettano in
+  // fila dietro di lui.
+  const stremo = staminaIniziale > 0 && bisogni.livello("stanchezza") === 0 && !salute.eMorto();
+  if (stremo) diario.scrivi(AVVISI_BISOGNI.stanchezza, "#c0705f");
+  const daDire = [...(stremo ? [{ testo: AVVISI_BISOGNI.stanchezza, colore: "#c0705f" }] : []), ...notizie];
+  if (daDire.length > 0) {
+    const [prima, ...altre] = daDire;
+    annuncia(prima.testo, prima.colore, prima.sotto ?? null);
+    inFila.push(...altre);
   }
 
   // Il salvataggio dell'alba, e proprio qui: dopo che il giorno ha fatto i
@@ -1801,7 +1854,7 @@ function aggiorna(passo) {
     // campo morto stanotte conta più della conferma di una cosa che doveva
     // funzionare, e nella schermata della partita l'ora della casella si vede.
     if (!esito.ok) annuncia(esito.perche, "#c0705f");
-    else if (!messaggio) annuncia("salvato all'alba", "#8fa8d8");
+    else if (!messaggio && inFila.length === 0) annuncia("salvato all'alba", "#8fa8d8");
   }
 
   mappa.precuociVicini();
@@ -2335,6 +2388,9 @@ if (parametri.has("diagnostica")) {
     schermataIniziale: () => iniziale,
     tremolio: () => (colpito ? { ...colpito } : null),
     messaggio: () => (messaggio ? messaggio.testo : null),
+    // Le notizie in fila (M7.18.72): solo i testi, nell'ordine in cui
+    // passeranno.
+    inFila: () => inFila.map((n) => n.testo),
     minimappa,
     mappaGrande,
     esplorato,

@@ -410,6 +410,48 @@ export const CATALOGO = {
     pila: 1,
     impugnato: { nome: "lancia", righe: impugnati.LANCIA, scartoY: 7 },
   },
+  // Il ferro (M7.18.72). I rottami sono quello che resta di chi viaggiava e
+  // di chi abitava lontano: le cerchiature dei carri rovesciati, i chiodi e
+  // le lame nelle case delle terre lontane e del selvatico. Vicino a casa non
+  // ce ne sono — è stato portato via per primo — e non ricrescono.
+  rottami: { nome: "Rottami", icona: arte.ROTTAMI, pila: 20 },
+  // Gli attrezzi di ferro: gli stessi quattro mestieri, fatti meglio e per il
+  // doppio del tempo. Non sono un quinto attrezzo da imparare ma il gradino
+  // sopra di ognuno, e si fanno al banco con un fuoco acceso accanto (vedi
+  // ricette.js). Il nome dice di che cosa sono, l'icona lo mostra: la testa
+  // è grigio ferro invece che grigio pietra.
+  ascia_ferro: {
+    durata: 120,
+    serve: ["raccolta", "combatti", "macella"],
+    nome: "Ascia di ferro",
+    icona: arte.ASCIA_FERRO,
+    pila: 1,
+    impugnato: { nome: "ascia_ferro", righe: impugnati.ASCIA_FERRO, scartoY: 5 },
+  },
+  piccone_ferro: {
+    durata: 100,
+    serve: ["raccolta", "combatti"],
+    nome: "Piccone di ferro",
+    icona: arte.PICCONE_FERRO,
+    pila: 1,
+    impugnato: { nome: "piccone_ferro", righe: impugnati.PICCONE_FERRO, scartoY: 5 },
+  },
+  zappa_ferro: {
+    durata: 80,
+    serve: ["zappa"],
+    nome: "Zappa di ferro",
+    icona: arte.ZAPPA_FERRO,
+    pila: 1,
+    impugnato: { nome: "zappa_ferro", righe: impugnati.ZAPPA_FERRO, scartoY: 5 },
+  },
+  lancia_ferro: {
+    durata: 100,
+    serve: ["combatti"],
+    nome: "Lancia di ferro",
+    icona: arte.LANCIA_FERRO,
+    pila: 1,
+    impugnato: { nome: "lancia_ferro", righe: impugnati.LANCIA_FERRO, scartoY: 7 },
+  },
   // La conserva: il gradino più alto della dispensa.
   //
   // Dura un anno di gioco e sfama del tutto: un vaso riempie la fame da vuota.
@@ -493,7 +535,31 @@ export const ATTREZZI = {
   // lancia può colpire e fare un passo indietro; chi ha un'ascia deve stare
   // dentro il loro raggio per tutto il tempo.
   lancia: { danno: 2, portata: 32 },
+  // Il ferro (M7.18.72): ognuno fa meglio il suo mestiere, e niente di più.
+  // L'ascia abbatte un albero in un colpo e fa quattro di danno: contro un
+  // infetto restano due colpi, ma contro un bufalo sono tre invece di
+  // quattro. Il piccone spacca un muro in un colpo. La lancia fa tre di
+  // danno, cioè due colpi per un infetto invece di tre, sempre da lontano:
+  // è il salto più grande, ed è voluto — tenerli a distanza è la cosa che
+  // lontano da casa serve di più. La zappa apre la terra come prima, e dura.
+  ascia_ferro: { colpi: { [OGGETTO.ALBERO]: 1, [OGGETTO.CARRO]: 1, [OGGETTO.TRONCO]: 1 }, danno: 4 },
+  piccone_ferro: {
+    colpi: { [OGGETTO.SASSO]: 1, [OGGETTO.MURO]: 1, [OGGETTO.MURO_ROTTO]: 1, [OGGETTO.PARETE_CAVA]: 1 },
+    danno: 2,
+  },
+  zappa_ferro: { zappa: true },
+  lancia_ferro: { danno: 3, portata: 32 },
 };
+
+// Di che famiglia è un attrezzo: l'ascia di ferro è un'ascia. Serve ai pochi
+// gesti che chiedono proprio quell'attrezzo e non un mestiere — sollevare le
+// assi fa leva con la lama dell'ascia (vedi azioni.js) — e alle ricette, che
+// rifanno di ferro i quattro attrezzi di pietra.
+export const DI_FERRO = { ascia: "ascia_ferro", piccone: "piccone_ferro", zappa: "zappa_ferro", lancia: "lancia_ferro" };
+const FAMIGLIA = Object.fromEntries(Object.entries(DI_FERRO).map(([pietra, ferro]) => [ferro, pietra]));
+export function famigliaDi(cosa) {
+  return FAMIGLIA[cosa] ?? cosa;
+}
 
 // Quanti colpi servono davvero, tenuto conto di cosa si ha in mano. A mani
 // nude restano quattro per un albero: l'attrezzo è una ricompensa, non un
@@ -534,7 +600,10 @@ export function nomeDi(cosa) {
 export const RACCOLTA = {
   [OGGETTO.CARRO]: {
     verbo: "Smantella carro", colpi: 4, voce: "legno", scheggie: ["w", "h", "c"],
-    resa: [{ cosa: "legna", quante: 3 }, { cosa: "fibra", quante: 2 }],
+    // I cerchioni (M7.18.72): solo lontano, due nelle terre lontane e tre nel
+    // selvatico. I carri dei dintorni e della valle li ha già spogliati chi è
+    // passato prima di te — è la ragione per andare a cercare quelli lontani.
+    resa: [{ cosa: "legna", quante: 3 }, { cosa: "fibra", quante: 2 }, { cosa: "rottami", perFascia: [0, 0, 2, 3] }],
   },
   [OGGETTO.TRONCO]: {
     verbo: "Spacca tronco", colpi: 2, voce: "legno", scheggie: ["h", "d"],

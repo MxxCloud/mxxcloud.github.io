@@ -277,7 +277,25 @@ export function bottinoDi(tx, ty) {
   // Dopo il resto e fuori dal generatore: il bottino di prima non cambia, si
   // aggiunge una pila.
   if (ripiegoDelLino(tx, ty)) inventario.mettiIn(fila, "semi_lino", SEMI_DI_RIPIEGO);
+  // I rottami delle case lontane (M7.18.72), allo stesso modo.
+  const ferro = tavolaLuogo || dellaFattoria(tx, ty) ? 0 : rottamiDiCasa(tx, ty, fascia);
+  if (ferro > 0) inventario.mettiIn(fila, "rottami", ferro);
   return fila;
+}
+
+// Il ferro nelle case (M7.18.72): solo in quelle lontane, una cassa su
+// quattro nelle terre lontane e una su tre nel selvatico — chiodi, cardini,
+// un pezzo di stufa. Le case vicine le hanno già vuotate gli altri, come i
+// carri (vedi oggetti.js). Con un generatore suo, seminato su un'altra
+// impronta: il resto della cassa è quello di prima, pila per pila.
+const ROTTAMI_DI_CASA = [null, null, { probabilita: 0.25, da: 1, a: 2 }, { probabilita: 1 / 3, da: 1, a: 3 }];
+
+export function rottamiDiCasa(tx, ty, fascia) {
+  const regola = ROTTAMI_DI_CASA[fascia];
+  if (!regola) return 0;
+  const caso = generatore(Math.floor(impronta(tx, ty, 0xfe220) * 4294967296));
+  if (caso() >= regola.probabilita) return 0;
+  return regola.da + Math.floor(caso() * (regola.a - regola.da + 1));
 }
 
 // Il riempimento di una cassa da una tavola, "quante" pile pescate col suo

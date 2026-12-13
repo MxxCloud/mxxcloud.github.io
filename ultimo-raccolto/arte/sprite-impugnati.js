@@ -80,6 +80,60 @@ export const ZAPPA = [
   ".hg..",
 ];
 
+// Il ferro (M7.18.72): le stesse sagome, il ferro azzurro e il filo lucido.
+// In mano conta che si veda da lontano che non è più pietra.
+export const ASCIA_FERRO = [
+  ".ooo.",
+  "Bssso",
+  ".oohg",
+  "...hg",
+  "...hg",
+  "...hg",
+  "...hg",
+  "...hg",
+  "...hg",
+];
+
+export const LANCIA_FERRO = [
+  ".B.",
+  "sBs",
+  "sss",
+  ".o.",
+  "ghg",
+  "ghg",
+  "ghg",
+  "ghg",
+  "ghg",
+  "ghg",
+  "ghg",
+  "ghg",
+  ".g.",
+];
+
+export const PICCONE_FERRO = [
+  "ossso",
+  "B.hgB",
+  "..hg.",
+  "..hg.",
+  "..hg.",
+  "..hg.",
+  "..hg.",
+  "..hg.",
+  "..gg.",
+];
+
+export const ZAPPA_FERRO = [
+  "Bss..",
+  "Bso..",
+  ".hg..",
+  ".hg..",
+  ".hg..",
+  ".hg..",
+  ".hg..",
+  ".hg..",
+  ".hg..",
+];
+
 
 export const CANNA = [
  "...hB","..h.B",".h..B",".h..B",".h..B",".h..B",

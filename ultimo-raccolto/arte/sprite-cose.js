@@ -343,8 +343,8 @@ export function essiccatoioSteso(quante = 0, cosa = "carne_cruda", secco = false
   }
   return righe.map((r) => r.join(""));
 }
-// Il piccone (M7.18.56): la testa di ferro ricurva, il manico di legno. Si
-// trova solo nelle cave.
+// Il piccone (M7.18.56): la testa ricurva, il manico di legno. Si trova solo
+// nelle cave.
 export const PICCONE = [
   "............",
   "...ffffff...",
@@ -780,6 +780,89 @@ export const LANCIA = [
   "........ss..",
   ".......sh...",
   "......hh....",
+  ".....hh.....",
+  "....hh......",
+  "...hh.......",
+  "..hh........",
+  ".hh.........",
+  ".h..........",
+  "............",
+];
+
+// Il ferro (M7.18.72). I rottami sono quello che resta di un carro: un arco
+// di cerchione, un pezzo di barra, la ruggine dappertutto. L'arco è la sagoma
+// che nient'altro nello zaino ha, e il rosso della ruggine li separa da un
+// sasso. L'angolo in basso a destra resta vuoto: lì va il conto, e la prima
+// stesura con la barra lunga faceva di un 3 un 9.
+export const ROTTAMI = [
+  "............",
+  "...oooooo...",
+  "..osslAsso..",
+  ".os......so.",
+  ".ol......lo.",
+  ".oA......Ao.",
+  ".os.......o.",
+  "............",
+  ".sssB.......",
+  ".olAo.......",
+  "............",
+  "............",
+];
+
+// Gli attrezzi di ferro hanno la sagoma di quelli di pietra — si riconosce il
+// mestiere prima del materiale — ma il ferro è azzurro dove la pietra è
+// bruna, e il filo è lucido.
+export const ASCIA_FERRO = [
+  "............",
+  "..oooo......",
+  ".Bsssso.....",
+  ".Bsssoo.....",
+  "..ooohg.....",
+  "....hg......",
+  "...hg.......",
+  "..hg........",
+  ".hg.........",
+  ".g..........",
+  "............",
+  "............",
+];
+
+export const PICCONE_FERRO = [
+  "............",
+  "...osssso...",
+  "..s.ohgo.s..",
+  ".B...hg...B.",
+  ".....hg.....",
+  ".....hg.....",
+  ".....hg.....",
+  ".....hg.....",
+  ".....hg.....",
+  ".....gg.....",
+  "............",
+  "............",
+];
+
+export const ZAPPA_FERRO = [
+  "............",
+  "..Bsso......",
+  "..Bsso......",
+  "...ohg......",
+  "....hg......",
+  "....hg......",
+  ".....hg.....",
+  ".....hg.....",
+  "......hg....",
+  "......hg....",
+  "............",
+  "............",
+];
+
+export const LANCIA_FERRO = [
+  "..........B.",
+  ".........sB.",
+  "........ssB.",
+  ".......oss..",
+  "......hoo...",
   ".....hh.....",
   "....hh......",
   "...hh.......",

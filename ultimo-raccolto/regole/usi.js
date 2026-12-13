@@ -65,11 +65,17 @@ export const USI = {
   fibra: "torce e giacigli; ripara gli attrezzi",
   filo: "bende, canna, pelli; vale come fibra",
   pelle: "al banco: pelliccia o giaciglio di pelli",
+  rottami: "al banco, col fuoco acceso: attrezzi di ferro",
 
   // Gli attrezzi e quello che si porta addosso.
   ascia: "abbatte un albero in due colpi; è un'arma",
   piccone: "spacca sassi, muri e la parete della cava",
   lancia: "arriva lontano: colpisci prima tu",
+  // Il ferro (M7.18.72): quello che fa meglio, e che dura il doppio.
+  ascia_ferro: "un albero in un colpo; dura il doppio",
+  piccone_ferro: "un muro in un colpo; dura il doppio",
+  zappa_ferro: "zappa la terra; dura il doppio",
+  lancia_ferro: "un infetto in due colpi; dura il doppio",
   canna: "davanti all'acqua, spazio per pescare",
   torcia: "fa luce in mano o piantata; non scalda",
   benda: "E per fasciarti: cura e toglie l'infezione",
